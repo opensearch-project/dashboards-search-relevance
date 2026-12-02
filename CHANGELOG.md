@@ -12,6 +12,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Enhancements
 * Move Workbench section navigation above the page content to provide more space for experiments and results. ([#977](https://github.com/opensearch-project/dashboards-search-relevance/pull/977))
 * Navigate to the new experiment's view page on creation instead of the listing page, with a live-polling progress panel shown while it processes ([#985](https://github.com/opensearch-project/dashboards-search-relevance/pull/985))
+* Show per-query document scores on the evaluation experiment view in a modal, and give the queries table the full page width ([#1007](https://github.com/opensearch-project/dashboards-search-relevance/pull/1007))
 
 ### Bug Fixes
 * Surface the detailed error message on the Hybrid Optimizer experiment view, and show an informative empty state instead of a blank results table when an experiment completes with no evaluation results ([#550](https://github.com/opensearch-project/dashboards-search-relevance/issues/550))
