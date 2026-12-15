@@ -27,6 +27,7 @@ import { CoreStart } from '../../../../../../src/core/public';
 import { useJudgmentView } from '../hooks/use_judgment_view';
 import { JudgmentService } from '../services/judgment_service';
 import { extractUserMessageFromError } from '../../../../common';
+import { fullWidthMobileOptions } from '../../common/mobile_table';
 
 interface JudgmentViewProps {
   http: CoreStart['http'];
@@ -202,7 +203,8 @@ const JudgmentRatingsTable = ({
   const isBinary = ratingType === RATING_TYPE_RELEVANT_IRRELEVANT;
 
   const columns: Array<Record<string, any>> = [
-    { field: 'query', name: 'Query', sortable: true },
+    // On phones the query spans the card, so Doc ID and Rating always share the next line.
+    { field: 'query', name: 'Query', sortable: true, mobileOptions: fullWidthMobileOptions },
     { field: 'docId', name: 'Doc ID', sortable: true },
     {
       field: 'rating',
@@ -236,7 +238,8 @@ const JudgmentFailuresTable = ({
   const isBinary = ratingType === RATING_TYPE_RELEVANT_IRRELEVANT;
 
   const columns: Array<Record<string, any>> = [
-    { field: 'query', name: 'Query', sortable: true },
+    // On phones the query spans the card, so Doc ID and Rating always share the next line.
+    { field: 'query', name: 'Query', sortable: true, mobileOptions: fullWidthMobileOptions },
     { field: 'docId', name: 'Doc ID', sortable: true },
     ...(editable
       ? [

@@ -29,6 +29,7 @@ import { useConfig } from '../../../contexts/date_format_context';
 import { Routes } from '../../../../common';
 import { useJudgmentList } from '../hooks/use_judgment_list';
 import { getStatusColor } from '../../common_utils/status';
+import { cardTitleMobileOptions, noHeaderMobileOptions } from '../../common/mobile_table';
 
 interface JudgmentListingProps extends RouteComponentProps {
   http: CoreStart['http'];
@@ -68,6 +69,7 @@ export const JudgmentListing: React.FC<JudgmentListingProps> = ({
     {
       field: 'name',
       name: 'Name',
+      mobileOptions: cardTitleMobileOptions,
       dataType: 'string',
       sortable: true,
       render: (
@@ -126,6 +128,7 @@ export const JudgmentListing: React.FC<JudgmentListingProps> = ({
     {
       field: 'id',
       name: 'Actions',
+      mobileOptions: noHeaderMobileOptions,
       width: '10%',
       render: (id: string, item: any) => (
         <>
