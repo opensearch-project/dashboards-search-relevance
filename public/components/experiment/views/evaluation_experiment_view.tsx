@@ -4,8 +4,12 @@
  */
 
 import {
+  EuiButton,
   EuiButtonEmpty,
   EuiCallOut,
+  EuiModal,
+  EuiModalBody,
+  EuiModalFooter,
   EuiPanel,
   EuiResizableContainer,
   EuiDescriptionList,
@@ -16,7 +20,7 @@ import {
   EuiToolTip,
   useIsWithinBreakpoints,
 } from '@elastic/eui';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { RouteComponentProps, withRouter } from 'react-router-dom';
 import {
   TableListView,
@@ -100,15 +104,9 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
 
   const [selectedQuery, setSelectedQuery] = useState<string | null>(null);
 
-  // On phones the results table and the document scores stack instead of sharing a resizable
-  // split, and choosing a query scrolls down to its scores.
+  // On phones there's no room for the resizable split: the results table takes the full width
+  // and a query's document scores open in a modal, which EUI shows full-screen on phones.
   const compact = useIsWithinBreakpoints(['xs', 's']);
-  const documentScoresRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (compact && selectedQuery) {
-      documentScoresRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    }
-  }, [compact, selectedQuery]);
   const [selectedQueryScores, setSelectedQueryScores] = useState<
     Array<{ docId: string; rating: string }>
   >([]);
@@ -524,19 +522,30 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
     <DocumentScoresTable queryText={selectedQuery} documentScores={selectedQueryScores} />
   );
 
+  const closeDocumentScores = () => {
+    setSelectedQuery(null);
+    setSelectedQueryScores([]);
+  };
+
   const resultsPane = (
     <EuiPanel hasBorder paddingSize="l" className="srwQueryResultsPane">
       {compact ? (
         <>
           {queryResultsTable}
-          <div ref={documentScoresRef} data-test-subj="documentScoresStacked">
-            {documentScores && (
-              <>
-                <EuiSpacer size="l" />
-                {documentScores}
-              </>
-            )}
-          </div>
+          {documentScores && (
+            <EuiModal
+              onClose={closeDocumentScores}
+              className="srwDocumentScoresModal"
+              data-test-subj="documentScoresModalMobile"
+            >
+              <EuiModalBody>{documentScores}</EuiModalBody>
+              <EuiModalFooter>
+                <EuiButton fill onClick={closeDocumentScores}>
+                  Close
+                </EuiButton>
+              </EuiModalFooter>
+            </EuiModal>
+          )}
         </>
       ) : (
         <EuiResizableContainer>

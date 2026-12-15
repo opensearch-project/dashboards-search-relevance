@@ -38,6 +38,15 @@
   }
 }
 
+// On phones a query's document scores open in a modal (see evaluation_experiment_view.tsx). The
+// scores table brings its own bordered panel, which inside the modal just draws a box within a
+// box, so drop it.
+.srwDocumentScoresModal .euiModalBody__overflow > .euiPanel {
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+
 // The results table sits inside the results panel, then TableListView's own page and content
 // panel, each with its own padding. On a phone that nesting leaves the table under half the
 // screen width, so trim it there.
