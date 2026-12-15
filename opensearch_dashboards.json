@@ -7,7 +7,9 @@
   "requiredPlugins": [
     "navigation",
     "opensearchDashboardsReact",
-    "share"
+    "share",
+    "expressions",
+    "visTypeVega"
   ],
   "optionalPlugins": [
     "dataSource",

@@ -15,7 +15,7 @@ import {
   EuiSpacer,
   EuiToolTip,
 } from '@elastic/eui';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RouteComponentProps, withRouter } from 'react-router-dom';
 import {
   TableListView,
@@ -40,6 +40,7 @@ import {
 } from '../../../types/index';
 import { ScheduleDetails } from '../../common/ScheduleDetails';
 import { MetricsSummaryPanel } from '../metrics/metrics_summary';
+import { MetricsDistributionChart } from '../metrics/metrics_distribution_chart';
 import { DocumentScoresTable } from '../metrics/document_score_table';
 import {
   NDCG_TOOL_TIP,
@@ -91,6 +92,12 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
   const [queryEvaluations, setQueryEvaluations] = useState<QueryEvaluationRow[]>([]);
 
   const [tableColumns, setTableColumns] = useState<any[]>([]);
+
+  const successfulMetrics = useMemo(
+    () =>
+      queryEvaluations.filter((query) => query.status === 'success').map((query) => query.metrics),
+    [queryEvaluations]
+  );
 
   const [selectedQuery, setSelectedQuery] = useState<string | null>(null);
   const [selectedQueryScores, setSelectedQueryScores] = useState<
@@ -534,13 +541,13 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
         </>
       )}
       <MetricsSummaryPanel
-        metrics={queryEvaluations
-          .filter((query) => query.status === 'success')
-          .map((query) => query.metrics)}
+        metrics={successfulMetrics}
         tookValues={queryEvaluations
           .filter((query) => query.status === 'success')
           .map((query) => query.took)}
       />
+      <EuiSpacer size="m" />
+      <MetricsDistributionChart metrics={successfulMetrics} />
       <EuiSpacer size="m" />
       {resultsPane}
     </>
