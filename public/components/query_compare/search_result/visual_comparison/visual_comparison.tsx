@@ -594,7 +594,7 @@ export const VisualComparison = ({
   }
 
   return (
-    <EuiPage>
+    <EuiPage className="srwQueryCompareResults">
       <EuiPageBody>
         <EuiPageContent>
           <h3 className="text-lg font-semibold mb-2">
@@ -682,7 +682,7 @@ export const VisualComparison = ({
             </div>
           </div>
 
-          <div className="mt-4 flex gap-4 text-sm justify-center">
+          <div className="mt-4 flex flex-wrap gap-4 text-sm justify-center">
             {!hideLegend.includes('unchanged') && (
               <div className="flex items-center">
                 <div className={`w-4 h-4 ${statusClassName.unchanged} mr-1`} /> Unchanged rank

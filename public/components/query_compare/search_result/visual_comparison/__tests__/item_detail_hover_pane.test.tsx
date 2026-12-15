@@ -158,4 +158,18 @@ describe('ItemDetailHoverPane', () => {
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getByText('Item Details')).toBeInTheDocument();
   });
+
+  it('opens the details in a full-screen modal on a phone', () => {
+    window.innerWidth = 390;
+    const onMouseLeave = jest.fn();
+    render(<ItemDetailHoverPane {...defaultProps} onMouseLeave={onMouseLeave} />);
+
+    const modal = screen.getByTestId('itemDetailsModalMobile');
+    expect(modal).toHaveTextContent('Item Details');
+    expect(modal).toHaveTextContent('test-id');
+    expect(document.querySelector('.comparison-tooltip')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onMouseLeave).toHaveBeenCalled();
+  });
 });
