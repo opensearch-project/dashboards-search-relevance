@@ -6,6 +6,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import {
+  timeAxisTicks,
   QueryTimeChart,
   buildQueryTimePoints,
   buildQueryTimeSpec,
@@ -66,14 +67,40 @@ describe('buildQueryTimeSpec', () => {
     const spec = buildQueryTimeSpec(points, computeQueryTimeStats(points)!);
 
     expect(spec.layer[0].encoding.x.field).toBe('run');
-    expect(spec.layer[0].encoding.y.scale).toEqual({ type: 'symlog' });
+    expect(spec.layer[0].encoding.y.scale).toEqual({ type: 'symlog', domain: [0, 50] });
+    expect(spec.layer[0].encoding.y.axis).toEqual({ values: [0, 1, 2, 5, 10, 20, 50] });
     expect(spec.layer[1].data.values.map((line: { label: string }) => line.label)).toEqual([
       'Median 2 ms',
       '95th percentile 40 ms',
     ]);
   });
 
-  it('labels the median and p95 lines with a key above the plot, solid and dashed', () => {
+  it('draws a filled area with white-edged dots, like the distribution chart', () => {
+    const points = buildQueryTimePoints(queries);
+    const spec = buildQueryTimeSpec(points, computeQueryTimeStats(points)!);
+
+    expect(spec.layer[0].mark).toMatchObject({
+      type: 'area',
+      fillOpacity: 0.15,
+      line: { strokeWidth: 2, strokeJoin: 'round' },
+      point: { type: 'circle', size: 40, stroke: 'white' },
+    });
+  });
+
+  it('shows the query as the tooltip heading', () => {
+    const points = buildQueryTimePoints(queries);
+    const spec = buildQueryTimeSpec(points, computeQueryTimeStats(points)!);
+
+    expect(spec.layer[0].encoding.tooltip).toEqual({ field: 'tip', type: 'nominal' });
+    expect(spec.layer[0].data.values[0].tip).toEqual({
+      title: 'c',
+      'Run order': '1',
+      'Time taken': '40 ms',
+      Status: 'success',
+    });
+  });
+
+  it('labels the median and p95 lines with a key beside the plot, solid and dashed', () => {
     const points = buildQueryTimePoints(queries);
     const spec = buildQueryTimeSpec(points, computeQueryTimeStats(points)!);
     const { strokeDash } = spec.layer[1].encoding;
@@ -83,20 +110,37 @@ describe('buildQueryTimeSpec', () => {
       domain: ['Median 2 ms', '95th percentile 40 ms'],
       range: [[], [6, 4]],
     });
-    expect(strokeDash.legend).toMatchObject({ orient: 'top', title: null });
+    expect(strokeDash.legend).toMatchObject({ orient: 'right', title: 'Reference' });
   });
 
-  it('shortens titles and labels and shrinks points in compact mode', () => {
+  it('shortens titles and labels, shrinks points and moves the key below in compact mode', () => {
     const points = buildQueryTimePoints(queries);
     const spec = buildQueryTimeSpec(points, computeQueryTimeStats(points)!, { compact: true });
 
     expect(spec.layer[0].encoding.x.title).toBe('Run order');
     expect(spec.layer[0].encoding.y.title).toBe('ms');
-    expect(spec.layer[0].mark.point).toEqual({ size: 10 });
+    expect(spec.layer[0].mark.point).toMatchObject({ size: 20 });
+    expect(spec.layer[0].mark.line).toMatchObject({ strokeWidth: 1.5 });
+    expect(spec.layer[1].encoding.strokeDash.legend).toMatchObject({
+      orient: 'bottom',
+      title: null,
+    });
     expect(spec.layer[1].data.values.map((line: { label: string }) => line.label)).toEqual([
       'Median 2 ms',
       'p95 40 ms',
     ]);
+  });
+});
+
+describe('timeAxisTicks', () => {
+  it('steps 1, 2, 5 per decade up to the first tick at or above the slowest query', () => {
+    expect(timeAxisTicks(23)).toEqual([0, 1, 2, 5, 10, 20, 50]);
+    expect(timeAxisTicks(50)).toEqual([0, 1, 2, 5, 10, 20, 50]);
+    expect(timeAxisTicks(120)).toEqual([0, 1, 2, 5, 10, 20, 50, 100, 200]);
+  });
+
+  it('still reaches 1 ms when every query took 0 ms', () => {
+    expect(timeAxisTicks(0)).toEqual([0, 1]);
   });
 });
 

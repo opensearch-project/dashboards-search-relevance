@@ -66,7 +66,33 @@ export const computeQueryTimeStats = (points: QueryTimePoint[]): QueryTimeStats 
 };
 
 /**
- * The chart's Vega-Lite spec. The compact (phone-width) layout has shorter axis titles and line
+ * Tick values for the symlog time axis: 0 and then 1, 2, 5, 10, 20, 50, … up to the slowest
+ * query. Left to itself, Vega crowds the top of the axis with 20, 30, 40, 50.
+ */
+export const timeAxisTicks = (maxTook: number): number[] => {
+  // Reach at least 1 ms, so an experiment where every query took 0 ms still has an axis.
+  const limit = Math.max(maxTook, 1);
+  const ticks = [0];
+  for (let decade = 1; ticks[ticks.length - 1] < limit; decade *= 10) {
+    ticks.push(decade, 2 * decade, 5 * decade);
+  }
+  // Keep one tick at or above the slowest query, so the axis reaches the top of the plot.
+  const top = ticks.findIndex((tick) => tick >= limit);
+  return ticks.slice(0, top + 1);
+};
+
+/** Hover text for a query's point: the query as the heading, like the distribution chart's dots. */
+const pointTooltip = ({ run, queryText, took, status }: QueryTimePoint) => ({
+  title: queryText,
+  'Run order': String(run),
+  'Time taken': formatTook(took),
+  Status: status,
+});
+
+/**
+ * The chart's Vega-Lite spec, styled like the Metrics Distribution chart: a lightly filled area
+ * under a solid line, with each query as a white-edged dot. The compact (phone-width) layout has
+ * shorter axis titles and line labels, smaller dots, and the key below the plot. The compact (phone-width) layout has shorter axis titles and line
  * labels, and smaller points, so a few hundred queries don't merge into one blob.
  */
 export const buildQueryTimeSpec = (
@@ -74,12 +100,14 @@ export const buildQueryTimeSpec = (
   stats: QueryTimeStats,
   { compact = false }: { compact?: boolean } = {}
 ) => {
+  const ticks = timeAxisTicks(Math.max(...points.map((point) => point.took)));
   // symlog behaves like a log scale but still shows the many 0 ms queries.
   const y = {
     field: 'took',
     type: 'quantitative',
     title: compact ? 'ms' : 'Time taken (ms)',
-    scale: { type: 'symlog' },
+    scale: { type: 'symlog', domain: [0, ticks[ticks.length - 1]] },
+    axis: { values: ticks },
   };
   const referenceLines = [
     { label: `Median ${formatTook(stats.median)}`, took: stats.median, dash: [] },
@@ -97,12 +125,21 @@ export const buildQueryTimeSpec = (
     autosize: { type: 'fit', contains: 'padding' },
     layer: [
       {
-        data: { values: points },
+        data: { values: points.map((point) => ({ ...point, tip: pointTooltip(point) })) },
         mark: {
-          type: 'line',
+          type: 'area',
           interpolate: 'linear',
-          point: { size: compact ? 10 : 30 },
-          strokeWidth: 1,
+          fillOpacity: 0.15,
+          // Round joins: the line turns sharply at almost every query, and the default miter
+          // joins poke spikes past the dots.
+          line: { strokeWidth: compact ? 1.5 : 2, strokeJoin: 'round' },
+          point: {
+            type: 'circle',
+            size: compact ? 20 : 40,
+            opacity: 0.85,
+            stroke: 'white',
+            strokeWidth: 1,
+          },
         },
         encoding: {
           x: {
@@ -113,12 +150,7 @@ export const buildQueryTimeSpec = (
             axis: { tickMinStep: 1, format: 'd', ...(compact && { tickCount: 4 }) },
           },
           y,
-          tooltip: [
-            { field: 'run', type: 'quantitative', title: 'Run order' },
-            { field: 'queryText', type: 'nominal', title: 'Query' },
-            { field: 'took', type: 'quantitative', title: 'Time taken (ms)' },
-            { field: 'status', type: 'nominal', title: 'Status' },
-          ],
+          tooltip: { field: 'tip', type: 'nominal' },
         },
       },
       {
@@ -126,9 +158,10 @@ export const buildQueryTimeSpec = (
         mark: { type: 'rule', color: '#69707D', strokeWidth: 1.5 },
         encoding: {
           y,
-          // The lines are labeled by a key above the plot rather than by text on the plot:
-          // most queries take about the median, so the data line runs right through any
-          // label placed beside the median line.
+          // The lines are labeled by a key beside the plot (below it on a phone), where the
+          // distribution chart has its metric key, rather than by text on the plot: most
+          // queries take about the median, so the data line runs right through any label
+          // placed beside the median line.
           strokeDash: {
             field: 'label',
             type: 'nominal',
@@ -137,15 +170,13 @@ export const buildQueryTimeSpec = (
               range: referenceLines.map((line) => line.dash),
             },
             legend: {
-              orient: 'top',
-              direction: 'horizontal',
-              title: null,
+              orient: compact ? 'bottom' : 'right',
+              direction: compact ? 'horizontal' : 'vertical',
+              title: compact ? null : 'Reference',
               symbolType: 'stroke',
               symbolStrokeColor: '#69707D',
               symbolStrokeWidth: 1.5,
               symbolSize: 300,
-              labelFontWeight: 'bold',
-              labelColor: '#69707D',
               // Vega truncates legend labels at 160px by default, cutting off "95th percentile".
               labelLimit: 0,
             },
@@ -192,7 +223,7 @@ export const QueryTimeChart: React.FC<QueryTimeChartProps> = ({ queries }) => {
           <EuiSpacer size="s" />
           <VegaChart
             spec={spec}
-            height={280}
+            height={320}
             ariaLabel="Time taken per query in run order"
             errorTitle="Unable to render the query time chart"
           />
