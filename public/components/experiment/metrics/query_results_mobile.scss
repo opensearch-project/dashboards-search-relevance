@@ -1,0 +1,92 @@
+/*
+ * Copyright OpenSearch Contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+// Phone-width layout for the per-query results table; see query_results_mobile.tsx.
+
+.srwQueryResultsMobile__query {
+  text-align: left;
+  word-break: break-word;
+  font-weight: $ouiFontWeightSemiBold;
+}
+
+.srwQueryResultsMobile__metrics {
+  display: grid;
+  // As many columns as fit names like "Precision@8" without truncating: two on a narrow phone,
+  // three on a wider one.
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: $ouiSizeXS $ouiSizeS;
+  width: 100%;
+  margin: 0;
+}
+
+.srwQueryResultsMobile__metric {
+  min-width: 0;
+
+  dt {
+    font-size: $ouiFontSizeXS;
+    color: $ouiTextSubduedColor;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// The results table sits inside the results panel, then TableListView's own page and content
+// panel, each with its own padding. On a phone that nesting leaves the table under half the
+// screen width, so trim it there.
+@include ouiBreakpoint('xs', 's') {
+  .srwQueryResultsPane {
+    padding: $ouiSizeS;
+
+    .itemListing__page,
+    .euiPageContent {
+      padding: 0;
+      border: none;
+      box-shadow: none;
+    }
+
+    // The pagination bar's flex gutters (-12px margins) relied on that padding; without it the
+    // bar pokes out past the panel edges. "Rows per page" and the pager don't fit side by side
+    // on a phone either, so stack them, centered.
+    .euiFlexGroup:has(> .euiFlexItem > .euiPagination) {
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: $ouiSizeS 0 0;
+
+      > .euiFlexItem {
+        flex-basis: 100%;
+        align-items: center;
+        margin: $ouiSizeXS 0;
+      }
+    }
+
+    // EUI hides every page-number button on phones, the current one included, leaving only the
+    // arrows and no hint of where you are. Show the current page's button, with its accessible
+    // label ("Page 3 of 15") as the visible text.
+    .euiPaginationButton-isActive.euiPaginationButton--hideOnMobile {
+      display: inline-block;
+      max-width: none;
+
+      .euiButtonEmpty__content {
+        display: none;
+      }
+
+      // It's the current page, not a link: plain text.
+      color: $ouiTextColor;
+      text-decoration: none;
+
+      &::after {
+        content: attr(aria-label);
+        padding: 0 $ouiSizeS;
+        white-space: nowrap;
+      }
+    }
+  }
+}
