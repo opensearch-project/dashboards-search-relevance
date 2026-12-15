@@ -4,34 +4,23 @@
  */
 
 import React, { useMemo } from 'react';
-import {
-  EuiCallOut,
-  EuiPanel,
-  EuiSpacer,
-  EuiText,
-  EuiTitle,
-  useIsWithinBreakpoints,
-} from '@elastic/eui';
-import { useOpenSearchDashboards } from '../../../../../../src/plugins/opensearch_dashboards_react/public';
-import { AppPluginStartDependencies } from '../../../types';
-import { formatTook } from '../../../utils/took';
+import { EuiPanel, EuiSpacer, EuiText, EuiTitle } from '@elastic/eui';
+import { QueryEvaluation } from '../../../types/index';
+import { averageTook, formatTook } from '../../../utils/took';
+import { VegaChart, useCompactChart } from './vega_chart';
 
-export interface QueryTimeInput {
-  queryText: string;
-  took?: number;
+type QueryTimeInput = Pick<QueryEvaluation, 'queryText' | 'took' | 'timestamp'> & {
   status?: string;
-  /** When the query's evaluation result was written; orders queries by when they ran. */
-  timestamp?: string;
-}
+};
 
-export interface QueryTimePoint {
+interface QueryTimePoint {
   run: number;
   queryText: string;
   took: number;
   status: string;
 }
 
-export interface QueryTimeStats {
+interface QueryTimeStats {
   median: number;
   p95: number;
   average: number;
@@ -46,13 +35,12 @@ export const buildQueryTimePoints = (queries: QueryTimeInput[]): QueryTimePoint[
     const time = query.timestamp ? Date.parse(query.timestamp) : NaN;
     return Number.isNaN(time) ? Infinity : time;
   };
+  // took is already validated when the evaluation is parsed (parseTook): a time, or undefined.
+  // sort is stable, so queries that ran at the same time keep their original order.
   return queries
-    .map((query, index) => ({ query, index, time: runTime(query) }))
-    .filter(
-      ({ query }) =>
-        typeof query.took === 'number' && Number.isFinite(query.took) && query.took >= 0
-    )
-    .sort((a, b) => (a.time === b.time ? a.index - b.index : a.time < b.time ? -1 : 1))
+    .filter((query) => query.took !== undefined)
+    .map((query) => ({ query, time: runTime(query) }))
+    .sort((a, b) => (a.time === b.time ? 0 : a.time < b.time ? -1 : 1))
     .map(({ query }, index) => ({
       run: index + 1,
       queryText: query.queryText,
@@ -73,20 +61,18 @@ export const computeQueryTimeStats = (points: QueryTimePoint[]): QueryTimeStats 
   return {
     median: percentile(sorted, 50),
     p95: percentile(sorted, 95),
-    average: sorted.reduce((sum, took) => sum + took, 0) / sorted.length,
+    average: averageTook(sorted) ?? 0,
   };
 };
 
-export interface QueryTimeSpecOptions {
-  // Narrow (phone-width) layout: shorter axis titles and line labels, and smaller points, so a
-  // few hundred queries don't merge into one blob across a phone-width plot.
-  compact?: boolean;
-}
-
+/**
+ * The chart's Vega-Lite spec. The compact (phone-width) layout has shorter axis titles and line
+ * labels, and smaller points, so a few hundred queries don't merge into one blob.
+ */
 export const buildQueryTimeSpec = (
   points: QueryTimePoint[],
   stats: QueryTimeStats,
-  { compact = false }: QueryTimeSpecOptions = {}
+  { compact = false }: { compact?: boolean } = {}
 ) => {
   // symlog behaves like a log scale but still shows the many 0 ms queries.
   const y = {
@@ -103,6 +89,7 @@ export const buildQueryTimeSpec = (
       dash: [6, 4],
     },
   ];
+  const lineLabels = referenceLines.map((line) => line.label);
 
   return {
     $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
@@ -145,9 +132,8 @@ export const buildQueryTimeSpec = (
           strokeDash: {
             field: 'label',
             type: 'nominal',
-            sort: referenceLines.map((line) => line.label),
             scale: {
-              domain: referenceLines.map((line) => line.label),
+              domain: lineLabels,
               range: referenceLines.map((line) => line.dash),
             },
             legend: {
@@ -171,34 +157,16 @@ export const buildQueryTimeSpec = (
   };
 };
 
-const renderError = (message?: string | null) => (
-  <EuiCallOut title="Unable to render the query time chart" color="danger" iconType="alert">
-    <p>{message || 'The chart could not be rendered.'}</p>
-  </EuiCallOut>
-);
-
 interface QueryTimeChartProps {
   queries: QueryTimeInput[];
 }
 
 export const QueryTimeChart: React.FC<QueryTimeChartProps> = ({ queries }) => {
-  const {
-    services: {
-      expressions: { ReactExpressionRenderer },
-    },
-  } = useOpenSearchDashboards<Pick<AppPluginStartDependencies, 'expressions'>>();
-
+  const compact = useCompactChart();
   const points = useMemo(() => buildQueryTimePoints(queries), [queries]);
   const stats = useMemo(() => computeQueryTimeStats(points), [points]);
-  const compact = useIsWithinBreakpoints(['xs', 's']);
-  // The vega expression's spec argument is a string containing the JSON specification.
-  const expression = useMemo(
-    () =>
-      stats
-        ? `vega spec=${JSON.stringify(
-            JSON.stringify(buildQueryTimeSpec(points, stats, { compact }))
-          )}`
-        : '',
+  const spec = useMemo(
+    () => stats && buildQueryTimeSpec(points, stats, { compact }),
     [points, stats, compact]
   );
 
@@ -208,7 +176,7 @@ export const QueryTimeChart: React.FC<QueryTimeChartProps> = ({ queries }) => {
         <h2>Query Time</h2>
       </EuiTitle>
       <EuiSpacer size="s" />
-      {!stats ? (
+      {!stats || !spec ? (
         <EuiText size="s" color="subdued">
           No query times recorded for this experiment.
         </EuiText>
@@ -222,9 +190,12 @@ export const QueryTimeChart: React.FC<QueryTimeChartProps> = ({ queries }) => {
             which pulls the average above the median.
           </EuiText>
           <EuiSpacer size="s" />
-          <div role="region" aria-label="Time taken per query in run order" style={{ height: 280 }}>
-            <ReactExpressionRenderer expression={expression} renderError={renderError} />
-          </div>
+          <VegaChart
+            spec={spec}
+            height={280}
+            ariaLabel="Time taken per query in run order"
+            errorTitle="Unable to render the query time chart"
+          />
         </>
       )}
     </EuiPanel>

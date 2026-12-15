@@ -9,6 +9,7 @@ import {
   MetricsSummaryPanel,
   getBaseMetricName,
   getMetricTooltip,
+  leadingMetricFirst,
   metricDescriptions,
 } from '../metrics/metrics_summary';
 
@@ -37,9 +38,7 @@ describe('getMetricTooltip', () => {
   );
 
   it('falls back to a "no description" message for an unknown metric', () => {
-    expect(getMetricTooltip('totallyMadeUp')).toBe(
-      'No description available for totallymadeup'
-    );
+    expect(getMetricTooltip('totallyMadeUp')).toBe('No description available for totallymadeup');
   });
 });
 
@@ -94,5 +93,24 @@ describe('MetricsSummaryPanel', () => {
     render(<MetricsSummaryPanel metrics={[{ 'ndcg@10': 0.5 }]} />);
 
     expect(screen.queryByText('Avg. time taken')).not.toBeInTheDocument();
+  });
+
+  it('lists NDCG first, the other metrics in their original order', () => {
+    render(<MetricsSummaryPanel metrics={[{ 'Precision@8': 0.5, MRR: 1, 'NDCG@8': 0.7 }]} />);
+
+    const labels = ['NDCG@8', 'Precision@8', 'MRR'].map((label) => screen.getByText(label));
+    expect(labels[0].compareDocumentPosition(labels[1])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(labels[1].compareDocumentPosition(labels[2])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
+describe('leadingMetricFirst', () => {
+  it('moves NDCG to the front and leaves the rest alone', () => {
+    expect(leadingMetricFirst(['Coverage@8', 'MRR', 'NDCG@8'])).toEqual([
+      'NDCG@8',
+      'Coverage@8',
+      'MRR',
+    ]);
+    expect(leadingMetricFirst(['jaccard', 'rbo50'])).toEqual(['jaccard', 'rbo50']);
   });
 });

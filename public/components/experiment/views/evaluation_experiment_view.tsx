@@ -94,9 +94,8 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
 
   const [tableColumns, setTableColumns] = useState<any[]>([]);
 
-  const successfulMetrics = useMemo(
-    () =>
-      queryEvaluations.filter((query) => query.status === 'success').map((query) => query.metrics),
+  const successfulQueries = useMemo(
+    () => queryEvaluations.filter((query) => query.status === 'success'),
     [queryEvaluations]
   );
 
@@ -542,13 +541,11 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
         </>
       )}
       <MetricsSummaryPanel
-        metrics={successfulMetrics}
-        tookValues={queryEvaluations
-          .filter((query) => query.status === 'success')
-          .map((query) => query.took)}
+        metrics={successfulQueries.map((query) => query.metrics)}
+        tookValues={successfulQueries.map((query) => query.took)}
       />
       <EuiSpacer size="m" />
-      <MetricsDistributionChart metrics={successfulMetrics} />
+      <MetricsDistributionChart queries={successfulQueries} />
       <EuiSpacer size="m" />
       <QueryTimeChart queries={queryEvaluations} />
       <EuiSpacer size="m" />
