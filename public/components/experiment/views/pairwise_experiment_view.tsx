@@ -4,8 +4,12 @@
  */
 
 import {
+  EuiButton,
   EuiButtonEmpty,
   EuiCallOut,
+  EuiModal,
+  EuiModalBody,
+  EuiModalFooter,
   EuiPanel,
   EuiResizableContainer,
   EuiDescriptionList,
@@ -13,6 +17,7 @@ import {
   EuiDescriptionListDescription,
   EuiSpacer,
   EuiToolTip,
+  useIsWithinBreakpoints,
 } from '@elastic/eui';
 import React, { useCallback, useEffect, useState } from 'react';
 import { RouteComponentProps, withRouter } from 'react-router-dom';
@@ -36,6 +41,11 @@ import {
   combineResults,
 } from '../../../types/index';
 import { MetricsSummaryPanel } from '../metrics/metrics_summary';
+import {
+  buildMobileMetricsColumn,
+  hiddenOnMobile,
+  queryMobileOptions,
+} from '../metrics/query_results_mobile';
 import {
   JACCARD_TOOL_TIP,
   RBO50_TOOL_TIP,
@@ -75,6 +85,9 @@ export const PairwiseExperimentView: React.FC<PairwiseExperimentViewProps> = ({
   const [querySnapshots, setQuerySnapshots] = useState<QuerySnapshot[][]>([]);
 
   const [tableColumns, setTableColumns] = useState<any[]>([]);
+
+  // On a phone the comparison opens in a full-screen modal instead of beside the table.
+  const compact = useIsWithinBreakpoints(['xs', 's']);
 
   const enrichEvaluationsWithTook = useCallback(
     (evaluations: QueryEvaluation[]): PairwiseTableRow[] => {
@@ -175,6 +188,9 @@ export const PairwiseExperimentView: React.FC<PairwiseExperimentViewProps> = ({
         frequencyWeighted: FREQUENCY_WEIGHTED_TOOL_TIP,
       };
 
+      const selectQuery = (name: string) =>
+        setSelectedQuery(queryEvaluations.findIndex((q) => q.queryText === name));
+
       const columns = [
         {
           field: 'queryText',
@@ -182,17 +198,11 @@ export const PairwiseExperimentView: React.FC<PairwiseExperimentViewProps> = ({
           dataType: 'string',
           sortable: true,
           render: (name: string) => (
-            <EuiButtonEmpty
-              size="xs"
-              onClick={() => {
-                const index = queryEvaluations.findIndex((q) => q.queryText === name);
-                setSelectedQuery(index);
-              }}
-              title={name}
-            >
+            <EuiButtonEmpty size="xs" onClick={() => selectQuery(name)} title={name}>
               {name}
             </EuiButtonEmpty>
           ),
+          mobileOptions: queryMobileOptions(selectQuery),
         },
       ];
       metricNames.forEach((metricName) => {
@@ -218,8 +228,10 @@ export const PairwiseExperimentView: React.FC<PairwiseExperimentViewProps> = ({
             }
             return '-';
           },
+          mobileOptions: hiddenOnMobile,
         });
       });
+      columns.push(buildMobileMetricsColumn(metricNames));
 
       const configLabels = [
         searchConfigurations?.[0]?.name || 'A',
@@ -355,54 +367,83 @@ export const PairwiseExperimentView: React.FC<PairwiseExperimentViewProps> = ({
     </EuiPanel>
   );
 
+  const queryResultsTable = error ? (
+    <EuiCallOut title="Error" color="danger">
+      <p>{error}</p>
+    </EuiCallOut>
+  ) : (
+    <TableListView
+      key={`table-${queryEvaluations.length}`}
+      entityName="Query"
+      entityNamePlural="Queries"
+      tableColumns={tableColumns}
+      findItems={findQueries}
+      loading={loading}
+      initialPageSize={10}
+      search={{
+        box: {
+          incremental: true,
+          placeholder: 'Query...',
+          schema: true,
+        },
+      }}
+    />
+  );
+
+  const comparison = selectedQuery != null && queryResult1 && queryResult2 && (
+    <VisualComparison
+      queryResult1={queryResult1}
+      queryResult2={queryResult2}
+      queryText={queryEvaluations[selectedQuery].queryText}
+      resultText1={`${searchConfigurations[0].name} result`}
+      resultText2={`${searchConfigurations[1].name} result`}
+    />
+  );
+
+  // Clear the results too, so the next query's modal doesn't open on this query's comparison.
+  const closeComparison = () => {
+    setSelectedQuery(null);
+    setQueryResult1(null);
+    setQueryResult2(null);
+  };
+
   const resultsPane = (
-    <EuiPanel hasBorder paddingSize="l">
-      <EuiResizableContainer>
-        {(EuiResizablePanel, EuiResizableButton) => {
-          return (
+    <EuiPanel hasBorder paddingSize="l" className="srwQueryResultsPane">
+      {compact ? (
+        <>
+          {queryResultsTable}
+          {comparison && (
+            <EuiModal
+              onClose={closeComparison}
+              className="srwDocumentScoresModal"
+              data-test-subj="pairwiseComparisonModalMobile"
+            >
+              <EuiModalBody>{comparison}</EuiModalBody>
+              <EuiModalFooter>
+                <EuiButton fill onClick={closeComparison}>
+                  Close
+                </EuiButton>
+              </EuiModalFooter>
+            </EuiModal>
+          )}
+        </>
+      ) : (
+        <EuiResizableContainer>
+          {(EuiResizablePanel, EuiResizableButton) => (
             <>
               <EuiResizablePanel initialSize={50} minSize="15%">
-                {error ? (
-                  <EuiCallOut title="Error" color="danger">
-                    <p>{error}</p>
-                  </EuiCallOut>
-                ) : (
-                  <TableListView
-                    key={`table-${queryEvaluations.length}`}
-                    entityName="Query"
-                    entityNamePlural="Queries"
-                    tableColumns={tableColumns}
-                    findItems={findQueries}
-                    loading={loading}
-                    initialPageSize={10}
-                    search={{
-                      box: {
-                        incremental: true,
-                        placeholder: 'Query...',
-                        schema: true,
-                      },
-                    }}
-                  />
-                )}
+                {queryResultsTable}
               </EuiResizablePanel>
 
               <EuiResizableButton />
 
               <EuiResizablePanel initialSize={50} minSize="30%">
-                {selectedQuery != null && queryResult1 && queryResult2 && (
-                  <VisualComparison
-                    queryResult1={queryResult1}
-                    queryResult2={queryResult2}
-                    queryText={queryEvaluations[selectedQuery].queryText}
-                    resultText1={`${searchConfigurations[0].name} result`}
-                    resultText2={`${searchConfigurations[1].name} result`}
-                  />
-                )}
+                {comparison}
               </EuiResizablePanel>
             </>
-          );
-        }}
-      </EuiResizableContainer>
+          )}
+        </EuiResizableContainer>
+      )}
     </EuiPanel>
   );
 

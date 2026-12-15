@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { EuiLink } from '@elastic/eui';
-import { QueryEvaluationRow } from '../utils/query_evaluation_builder';
+import { QueryEvaluation } from '../../../types/index';
 import './query_results_mobile.scss';
 
 /**
@@ -15,10 +15,14 @@ import './query_results_mobile.scss';
  * column. With seven metric columns that's about 500px of scrolling per query, so on phones the
  * metric columns are hidden and replaced by a single grid of "name value" pairs, and the query
  * text becomes the card's wrapping title.
+ *
+ * Used by both the evaluation and the pairwise comparison views. Pairwise rows have no status.
  */
 
-export const formatMetricValue = (value: unknown, row: QueryEvaluationRow): string =>
-  row.status === 'success' && typeof value === 'number'
+type ResultRow = QueryEvaluation & { status?: string };
+
+export const formatMetricValue = (value: unknown, row: ResultRow): string =>
+  (row.status === undefined || row.status === 'success') && typeof value === 'number'
     ? new Intl.NumberFormat(undefined, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
@@ -30,7 +34,7 @@ export const queryMobileOptions = (onQueryClick: (queryText: string) => void) =>
   header: false,
   fullWidth: true,
   enlarge: true,
-  render: (row: QueryEvaluationRow) => (
+  render: (row: ResultRow) => (
     <EuiLink
       className="srwQueryResultsMobile__query"
       onClick={() => onQueryClick(row.queryText)}
@@ -53,7 +57,7 @@ export const buildMobileMetricsColumn = (metricNames: string[]) => ({
     header: false,
     fullWidth: true,
   },
-  render: (_metrics: QueryEvaluationRow['metrics'], row: QueryEvaluationRow) => (
+  render: (_metrics: ResultRow['metrics'], row: ResultRow) => (
     <dl className="srwQueryResultsMobile__metrics" data-test-subj="queryMetricsMobile">
       {metricNames.map((metricName) => (
         <div key={metricName} className="srwQueryResultsMobile__metric">

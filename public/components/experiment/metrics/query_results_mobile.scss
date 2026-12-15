@@ -38,13 +38,16 @@
   }
 }
 
-// On phones a query's document scores open in a modal (see evaluation_experiment_view.tsx). The
-// scores table brings its own bordered panel, which inside the modal just draws a box within a
-// box, so drop it.
-.srwDocumentScoresModal .euiModalBody__overflow > .euiPanel {
-  padding: 0;
-  border: none;
-  box-shadow: none;
+// On phones a query's details open in a modal: its document scores in the evaluation view, and
+// its visual comparison in the pairwise view. Both bring their own bordered panel, which inside
+// the modal just draws a box within a box (and runs into the close button), so drop it.
+.srwDocumentScoresModal {
+  .euiModalBody__overflow > .euiPanel,
+  .srwQueryCompareResults .euiPageContent {
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
 }
 
 // The results table sits inside a bordered results panel. On a phone its 24px padding costs the

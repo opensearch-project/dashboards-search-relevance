@@ -25,6 +25,12 @@ describe('formatMetricValue', () => {
     expect(formatMetricValue(1, row)).toBe('1.00');
   });
 
+  it('formats numbers for pairwise rows, which have no status', () => {
+    const pairwiseRow = { queryText: 'tv', metrics: { jaccard: 0.333 }, documentIds: [] };
+    expect(formatMetricValue(0.333, pairwiseRow)).toBe('0.33');
+    expect(formatMetricValue(undefined, pairwiseRow)).toBe('—');
+  });
+
   it('shows a dash for non-numbers and for queries that were not evaluated', () => {
     expect(formatMetricValue('not computed', row)).toBe('—');
     expect(formatMetricValue(0.75, { ...row, status: 'failed' } as QueryEvaluationRow)).toBe('—');
