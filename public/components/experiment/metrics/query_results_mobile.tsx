@@ -3,9 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
-import { EuiLink } from '@elastic/eui';
+import React, { ReactNode } from 'react';
+import {
+  EuiButton,
+  EuiLink,
+  EuiModal,
+  EuiModalBody,
+  EuiModalFooter,
+  EuiPanel,
+  EuiResizableContainer,
+} from '@elastic/eui';
 import { QueryEvaluation } from '../../../types/index';
+import { cardTitleMobileOptions, useIsPhone } from '../../common/mobile_table';
 import './query_results_mobile.scss';
 
 /**
@@ -21,19 +30,20 @@ import './query_results_mobile.scss';
 
 type ResultRow = QueryEvaluation & { status?: string };
 
+const metricFormat = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** A metric to two decimals, or a dash for non-numbers and queries that weren't evaluated. */
 export const formatMetricValue = (value: unknown, row: ResultRow): string =>
   (row.status === undefined || row.status === 'success') && typeof value === 'number'
-    ? new Intl.NumberFormat(undefined, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(value)
+    ? metricFormat.format(value)
     : '—';
 
 /** The query text as the card's title: full width, wrapping, and opening the document scores. */
 export const queryMobileOptions = (onQueryClick: (queryText: string) => void) => ({
-  header: false,
-  fullWidth: true,
-  enlarge: true,
+  ...cardTitleMobileOptions,
   render: (row: ResultRow) => (
     <EuiLink
       className="srwQueryResultsMobile__query"
@@ -44,9 +54,6 @@ export const queryMobileOptions = (onQueryClick: (queryText: string) => void) =>
     </EuiLink>
   ),
 });
-
-/** Hides a column in the phone layout. */
-export const hiddenOnMobile = { show: false };
 
 /** A phone-only column showing every metric in one compact grid. */
 export const buildMobileMetricsColumn = (metricNames: string[]) => ({
@@ -68,3 +75,59 @@ export const buildMobileMetricsColumn = (metricNames: string[]) => ({
     </dl>
   ),
 });
+
+/**
+ * The results table with a query's details (document scores, or a visual comparison) beside it in
+ * a resizable split. Phones have no room for the split, so there the table takes the full width
+ * and the details open in a modal, which EUI shows full-screen.
+ */
+export const ResultsWithDetails = ({
+  table,
+  details,
+  onCloseDetails,
+}: {
+  table: ReactNode;
+  details: ReactNode;
+  onCloseDetails: () => void;
+}) => {
+  const isPhone = useIsPhone();
+  return (
+    <EuiPanel hasBorder paddingSize="l" className="srwQueryResultsPane">
+      {isPhone ? (
+        <>
+          {table}
+          {details && (
+            <EuiModal
+              onClose={onCloseDetails}
+              className="srwQueryDetailsModal"
+              data-test-subj="queryDetailsModalMobile"
+            >
+              <EuiModalBody>{details}</EuiModalBody>
+              <EuiModalFooter>
+                <EuiButton fill onClick={onCloseDetails}>
+                  Close
+                </EuiButton>
+              </EuiModalFooter>
+            </EuiModal>
+          )}
+        </>
+      ) : (
+        <EuiResizableContainer>
+          {(EuiResizablePanel, EuiResizableButton) => (
+            <>
+              <EuiResizablePanel initialSize={50} minSize="15%">
+                {table}
+              </EuiResizablePanel>
+
+              <EuiResizableButton />
+
+              <EuiResizablePanel initialSize={50} minSize="30%">
+                {details}
+              </EuiResizablePanel>
+            </>
+          )}
+        </EuiResizableContainer>
+      )}
+    </EuiPanel>
+  );
+};

@@ -11,8 +11,8 @@ import {
   EuiModalFooter,
   EuiModalHeader,
   EuiModalHeaderTitle,
-  useIsWithinBreakpoints,
 } from '@elastic/eui';
+import { useIsPhone } from '../../../common/mobile_table';
 import { HighlightText } from './highlight_text';
 import { isImageUrlFieldValue } from './image_utils';
 
@@ -54,7 +54,7 @@ export const ItemDetailHoverPane: React.FC<ItemDetailHoverPaneProps> = ({
   const [tooltipPosition, setTooltipPosition] = useState<Position>({ top: 0, left: 0 });
   // A 500px pane placed beside the pointer runs off a phone screen, so phones get a full-screen
   // modal instead.
-  const compact = useIsWithinBreakpoints(['xs', 's']);
+  const isPhone = useIsPhone();
 
   // Calculate tooltip position based on mouse position and viewport
   useEffect(() => {
@@ -141,7 +141,7 @@ export const ItemDetailHoverPane: React.FC<ItemDetailHoverPaneProps> = ({
     </>
   );
 
-  if (compact) {
+  if (isPhone) {
     return (
       <EuiModal onClose={onMouseLeave} data-test-subj="itemDetailsModalMobile">
         <EuiModalHeader>

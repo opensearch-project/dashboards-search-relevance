@@ -41,7 +41,7 @@
 // On phones a query's details open in a modal: its document scores in the evaluation view, and
 // its visual comparison in the pairwise view. Both bring their own bordered panel, which inside
 // the modal just draws a box within a box (and runs into the close button), so drop it.
-.srwDocumentScoresModal {
+.srwQueryDetailsModal {
   .euiModalBody__overflow > .euiPanel,
   .srwQueryCompareResults .euiPageContent {
     padding: 0;

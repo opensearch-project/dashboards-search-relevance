@@ -4,20 +4,14 @@
  */
 
 import {
-  EuiButton,
   EuiButtonEmpty,
   EuiCallOut,
-  EuiModal,
-  EuiModalBody,
-  EuiModalFooter,
   EuiPanel,
-  EuiResizableContainer,
   EuiDescriptionList,
   EuiDescriptionListTitle,
   EuiDescriptionListDescription,
   EuiSpacer,
   EuiToolTip,
-  useIsWithinBreakpoints,
 } from '@elastic/eui';
 import React, { useCallback, useEffect, useState } from 'react';
 import { RouteComponentProps, withRouter } from 'react-router-dom';
@@ -41,9 +35,10 @@ import {
   combineResults,
 } from '../../../types/index';
 import { MetricsSummaryPanel } from '../metrics/metrics_summary';
+import { hiddenOnMobile } from '../../common/mobile_table';
 import {
+  ResultsWithDetails,
   buildMobileMetricsColumn,
-  hiddenOnMobile,
   queryMobileOptions,
 } from '../metrics/query_results_mobile';
 import {
@@ -86,8 +81,6 @@ export const PairwiseExperimentView: React.FC<PairwiseExperimentViewProps> = ({
 
   const [tableColumns, setTableColumns] = useState<any[]>([]);
 
-  // On a phone the comparison opens in a full-screen modal instead of beside the table.
-  const compact = useIsWithinBreakpoints(['xs', 's']);
 
   const enrichEvaluationsWithTook = useCallback(
     (evaluations: QueryEvaluation[]): PairwiseTableRow[] => {
@@ -407,46 +400,6 @@ export const PairwiseExperimentView: React.FC<PairwiseExperimentViewProps> = ({
     setQueryResult2(null);
   };
 
-  const resultsPane = (
-    <EuiPanel hasBorder paddingSize="l" className="srwQueryResultsPane">
-      {compact ? (
-        <>
-          {queryResultsTable}
-          {comparison && (
-            <EuiModal
-              onClose={closeComparison}
-              className="srwDocumentScoresModal"
-              data-test-subj="pairwiseComparisonModalMobile"
-            >
-              <EuiModalBody>{comparison}</EuiModalBody>
-              <EuiModalFooter>
-                <EuiButton fill onClick={closeComparison}>
-                  Close
-                </EuiButton>
-              </EuiModalFooter>
-            </EuiModal>
-          )}
-        </>
-      ) : (
-        <EuiResizableContainer>
-          {(EuiResizablePanel, EuiResizableButton) => (
-            <>
-              <EuiResizablePanel initialSize={50} minSize="15%">
-                {queryResultsTable}
-              </EuiResizablePanel>
-
-              <EuiResizableButton />
-
-              <EuiResizablePanel initialSize={50} minSize="30%">
-                {comparison}
-              </EuiResizablePanel>
-            </>
-          )}
-        </EuiResizableContainer>
-      )}
-    </EuiPanel>
-  );
-
   return (
     <>
       {experimentDetails}
@@ -459,7 +412,11 @@ export const PairwiseExperimentView: React.FC<PairwiseExperimentViewProps> = ({
         ]}
       />
       <EuiSpacer size="m" />
-      {resultsPane}
+      <ResultsWithDetails
+        table={queryResultsTable}
+        details={comparison}
+        onCloseDetails={closeComparison}
+      />
     </>
   );
 };

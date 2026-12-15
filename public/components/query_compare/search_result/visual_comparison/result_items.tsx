@@ -6,6 +6,7 @@
 import React from 'react';
 import { HighlightText } from './highlight_text';
 import { isImageUrlFieldValue } from './image_utils';
+import { ROW_MARGIN, rowPitch } from './connection_lines';
 
 interface ResultItemsProps {
   items: any[];
@@ -37,9 +38,8 @@ export const ResultItems: React.FC<ResultItemsProps> = ({
   const imageSize = 32 * sizeMultiplier;
   const imageSizeClass = `w-${Math.min(sizeMultiplier * 4, 64)} h-${Math.min(sizeMultiplier * 4, 64)}`;
   const maxLines = sizeMultiplier;
-  // ConnectionLines places row N's line at N * (32 * sizeMultiplier + 20). Each row also has an
-  // 8px bottom margin (mb-2), so a row exactly 8px shorter than that keeps the lines on their rows.
-  const itemHeight = 32 * sizeMultiplier + 12;
+  // Rows are one pitch apart, counting the bottom margin (mb-2), so ConnectionLines' lines land on them.
+  const itemHeight = rowPitch(sizeMultiplier) - ROW_MARGIN;
   return (
     <div id={`result${resultNum}-items`}>
       {items.map((item, index) => (

@@ -627,7 +627,7 @@ export const VisualComparison = ({
 
             <div className="flex">
               {/* Result 1 ranks - with refs to capture positions */}
-              <div className="w-2/5 relative">
+              <div className="srwQueryCompare__results w-2/5 relative">
                 <ResultPanel
                   items={result1}
                   resultNum={1}
@@ -646,7 +646,7 @@ export const VisualComparison = ({
               </div>
 
               {/* Connection lines */}
-              <div className="w-1/5 relative">
+              <div className="srwQueryCompare__lines w-1/5 relative">
                 <ConnectionLines
                   mounted={mounted}
                   result1={result1}
@@ -662,7 +662,7 @@ export const VisualComparison = ({
               </div>
 
               {/* Result 2 ranks */}
-              <div className="w-2/5 relative">
+              <div className="srwQueryCompare__results w-2/5 relative">
                 <ResultPanel
                   items={result2}
                   resultNum={2}

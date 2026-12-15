@@ -8,8 +8,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import {
   buildMobileMetricsColumn,
   formatMetricValue,
-  hiddenOnMobile,
   queryMobileOptions,
+  ResultsWithDetails,
 } from '../metrics/query_results_mobile';
 import { QueryEvaluationRow } from '../utils/query_evaluation_builder';
 
@@ -62,8 +62,48 @@ describe('buildMobileMetricsColumn', () => {
     expect(grid).toHaveTextContent('MRR1.00');
     expect(grid).toHaveTextContent('NDCG@8—');
   });
+});
 
-  it('pairs with hiddenOnMobile, which hides the per-metric columns on phones', () => {
-    expect(hiddenOnMobile).toEqual({ show: false });
+describe('ResultsWithDetails', () => {
+  const originalWidth = window.innerWidth;
+  const setWidth = (width: number) => {
+    Object.defineProperty(window, 'innerWidth', { value: width, writable: true });
+  };
+  afterEach(() => setWidth(originalWidth));
+
+  it('opens the details in a modal on a phone, and closes it', () => {
+    setWidth(390);
+    const onCloseDetails = jest.fn();
+    render(
+      <ResultsWithDetails
+        table={<div>results table</div>}
+        details={<div>document scores</div>}
+        onCloseDetails={onCloseDetails}
+      />
+    );
+
+    expect(screen.getByText('results table')).toBeInTheDocument();
+    expect(screen.getByTestId('queryDetailsModalMobile')).toHaveTextContent('document scores');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onCloseDetails).toHaveBeenCalled();
+  });
+
+  it('shows no modal on a phone until a query is picked', () => {
+    setWidth(390);
+    render(<ResultsWithDetails table={<div />} details={null} onCloseDetails={jest.fn()} />);
+    expect(screen.queryByTestId('queryDetailsModalMobile')).toBeNull();
+  });
+
+  it('puts the details beside the table on desktop', () => {
+    setWidth(1440);
+    render(
+      <ResultsWithDetails
+        table={<div>results table</div>}
+        details={<div>document scores</div>}
+        onCloseDetails={jest.fn()}
+      />
+    );
+    expect(screen.getByText('document scores')).toBeInTheDocument();
+    expect(screen.queryByTestId('queryDetailsModalMobile')).toBeNull();
   });
 });

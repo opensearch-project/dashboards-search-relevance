@@ -15,6 +15,14 @@ interface ConnectionLinesProps {
   sizeMultiplier: number;
 }
 
+/**
+ * The vertical distance from one result row to the next: the row (a 32px image per size step, plus
+ * padding) and its 8px bottom margin. ResultItems sizes its rows from this, so the lines drawn here
+ * land on them.
+ */
+export const ROW_MARGIN = 8;
+export const rowPitch = (sizeMultiplier: number) => 32 * sizeMultiplier + 20;
+
 export const ConnectionLines: React.FC<ConnectionLinesProps> = ({
   mounted,
   result1,
@@ -24,7 +32,8 @@ export const ConnectionLines: React.FC<ConnectionLinesProps> = ({
   lineColors,
   sizeMultiplier,
 }) => {
-  const containerHeight = Math.max(420, Math.max(result1.length, result2.length) * (32 * sizeMultiplier + 20));
+  const itemHeight = rowPitch(sizeMultiplier);
+  const containerHeight = Math.max(420, Math.max(result1.length, result2.length) * itemHeight);
 
   // Precompute `_id` -> { item, index } for result2 and `_id` -> index for
   // result1 so drawing each connection line is O(1) rather than re-scanning both
@@ -79,7 +88,6 @@ export const ConnectionLines: React.FC<ConnectionLinesProps> = ({
             const r1Index = result1IndexById.get(r1Item._id);
             const r2Index = r2Entry.index;
 
-            const itemHeight = 32 * sizeMultiplier + 20; // Image size + padding/margins
             const y1 = r1Index * itemHeight + itemHeight / 2;
             const y2 = r2Index * itemHeight + itemHeight / 2;
 

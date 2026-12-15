@@ -4,21 +4,15 @@
  */
 
 import {
-  EuiButton,
   EuiButtonEmpty,
   EuiCallOut,
-  EuiModal,
-  EuiModalBody,
-  EuiModalFooter,
   EuiPanel,
-  EuiResizableContainer,
   EuiDescriptionList,
   EuiDescriptionListTitle,
   EuiDescriptionListDescription,
   EuiHealth,
   EuiSpacer,
   EuiToolTip,
-  useIsWithinBreakpoints,
 } from '@elastic/eui';
 import React, { useCallback, useEffect, useState } from 'react';
 import { RouteComponentProps, withRouter } from 'react-router-dom';
@@ -44,9 +38,11 @@ import {
   ScheduledJob,
 } from '../../../types/index';
 import { ScheduleDetails } from '../../common/ScheduleDetails';
+import { hiddenOnMobile, noHeaderMobileOptions } from '../../common/mobile_table';
 import {
+  ResultsWithDetails,
   buildMobileMetricsColumn,
-  hiddenOnMobile,
+  formatMetricValue,
   queryMobileOptions,
 } from '../metrics/query_results_mobile';
 import { MetricsSummaryPanel } from '../metrics/metrics_summary';
@@ -104,9 +100,6 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
 
   const [selectedQuery, setSelectedQuery] = useState<string | null>(null);
 
-  // On phones there's no room for the resizable split: the results table takes the full width
-  // and a query's document scores open in a modal, which EUI shows full-screen on phones.
-  const compact = useIsWithinBreakpoints(['xs', 's']);
   const [selectedQueryScores, setSelectedQueryScores] = useState<
     Array<{ docId: string; rating: string }>
   >([]);
@@ -384,7 +377,7 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
           name: 'Status',
           dataType: 'string',
           sortable: true,
-          mobileOptions: { header: false },
+          mobileOptions: noHeaderMobileOptions,
           render: (_status: QueryEvaluationStatus, row: QueryEvaluationRow) =>
             getStatusIndicator(row.status, row.statusMessage),
         },
@@ -422,23 +415,10 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
           sortable: true,
           // On phones these are replaced by the single metrics grid added below.
           mobileOptions: hiddenOnMobile,
-          render: (value: any, row: QueryEvaluationRow) => {
-            if (row.status !== 'success') {
-              return '—';
-            }
-            if (typeof value === 'number') {
-              return new Intl.NumberFormat(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              }).format(value);
-            }
-            return '—';
-          },
+          render: formatMetricValue,
         });
       });
-      if (metricNames.length > 0) {
-        columns.push(buildMobileMetricsColumn(metricNames));
-      }
+      columns.push(buildMobileMetricsColumn(metricNames));
 
       setTableColumns(columns);
       setLoading(false);
@@ -522,50 +502,7 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
     <DocumentScoresTable queryText={selectedQuery} documentScores={selectedQueryScores} />
   );
 
-  const closeDocumentScores = () => {
-    setSelectedQuery(null);
-    setSelectedQueryScores([]);
-  };
-
-  const resultsPane = (
-    <EuiPanel hasBorder paddingSize="l" className="srwQueryResultsPane">
-      {compact ? (
-        <>
-          {queryResultsTable}
-          {documentScores && (
-            <EuiModal
-              onClose={closeDocumentScores}
-              className="srwDocumentScoresModal"
-              data-test-subj="documentScoresModalMobile"
-            >
-              <EuiModalBody>{documentScores}</EuiModalBody>
-              <EuiModalFooter>
-                <EuiButton fill onClick={closeDocumentScores}>
-                  Close
-                </EuiButton>
-              </EuiModalFooter>
-            </EuiModal>
-          )}
-        </>
-      ) : (
-        <EuiResizableContainer>
-          {(EuiResizablePanel, EuiResizableButton) => (
-            <>
-              <EuiResizablePanel initialSize={50} minSize="15%">
-                {queryResultsTable}
-              </EuiResizablePanel>
-
-              <EuiResizableButton />
-
-              <EuiResizablePanel initialSize={50} minSize="30%">
-                {documentScores}
-              </EuiResizablePanel>
-            </>
-          )}
-        </EuiResizableContainer>
-      )}
-    </EuiPanel>
-  );
+  const closeDocumentScores = () => setSelectedQuery(null);
 
   return (
     <>
@@ -589,7 +526,11 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
           .map((query) => query.took)}
       />
       <EuiSpacer size="m" />
-      {resultsPane}
+      <ResultsWithDetails
+        table={queryResultsTable}
+        details={documentScores}
+        onCloseDetails={closeDocumentScores}
+      />
     </>
   );
 };
