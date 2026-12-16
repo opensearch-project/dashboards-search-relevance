@@ -1,0 +1,93 @@
+/*
+ * Copyright OpenSearch Contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+// Phone-width (below 768px) layout fixes shared by every Search Relevance page. Scoped to the
+// app's root (.srwApp, see app.tsx) so nothing leaks into the rest of Dashboards.
+
+@include ouiBreakpoint('xs', 's') {
+  .srwApp {
+    // Page titles like "Search Configuration Details" wrap onto three lines at EUI's large size.
+    .euiPageHeader .euiTitle--large {
+      font-size: $ouiFontSizeXL;
+      line-height: 1.25;
+    }
+
+    // Page templates pad their content by 24px on each side; on a phone that's half a column.
+    .euiPageContentBody.euiPage--paddingLarge {
+      padding: $ouiSizeM;
+    }
+
+    // Tables built on TableListView sit inside its own page and content panel, each with its own
+    // padding, inside the page's panel. That nesting left lists under 230px wide on a 390px
+    // phone, so drop TableListView's layers.
+    .itemListing__page {
+      padding: 0;
+
+      .euiPageContent {
+        padding: 0;
+        border: none;
+        box-shadow: none;
+      }
+    }
+
+    // In a card, a row's name (see cardTitleMobileOptions) is the title: let it wrap from the
+    // card's left edge instead of truncating inside a centered button.
+    .euiTableRowCell--enlargeForMobile .euiButtonEmpty {
+      height: auto;
+      max-width: 100%;
+      padding: 0;
+      text-align: left;
+
+      .euiButtonEmpty__content {
+        justify-content: flex-start;
+        padding: 0;
+      }
+
+      .euiButtonEmpty__text,
+      .srgExperimentListingNameButton__label {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+        word-break: break-word;
+      }
+    }
+
+    // The pagination bar's flex gutters (-12px margins) relied on the padding removed above;
+    // without it the bar pokes out past the panel edges. "Rows per page" and the pager don't fit
+    // side by side on a phone either, so stack them, centered.
+    .euiFlexGroup:has(> .euiFlexItem > .euiPagination) {
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: $ouiSizeS 0 0;
+
+      > .euiFlexItem {
+        flex-basis: 100%;
+        align-items: center;
+        margin: $ouiSizeXS 0;
+      }
+    }
+
+    // EUI hides every page-number button on phones, the current one included, leaving only the
+    // arrows and no hint of where you are. Show the current page's button, with its accessible
+    // label ("Page 3 of 15") as the visible text.
+    .euiPaginationButton-isActive.euiPaginationButton--hideOnMobile {
+      display: inline-block;
+      max-width: none;
+      // It's the current page, not a link: plain text.
+      color: $ouiTextColor;
+      text-decoration: none;
+
+      .euiButtonEmpty__content {
+        display: none;
+      }
+
+      &::after {
+        content: attr(aria-label);
+        padding: 0 $ouiSizeS;
+        white-space: nowrap;
+      }
+    }
+  }
+}

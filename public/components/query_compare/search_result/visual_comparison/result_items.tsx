@@ -6,6 +6,7 @@
 import React from 'react';
 import { HighlightText } from './highlight_text';
 import { isImageUrlFieldValue } from './image_utils';
+import { ROW_MARGIN, rowPitch } from './connection_lines';
 
 interface ResultItemsProps {
   items: any[];
@@ -37,7 +38,8 @@ export const ResultItems: React.FC<ResultItemsProps> = ({
   const imageSize = 32 * sizeMultiplier;
   const imageSizeClass = `w-${Math.min(sizeMultiplier * 4, 64)} h-${Math.min(sizeMultiplier * 4, 64)}`;
   const maxLines = sizeMultiplier;
-  const itemHeight = Math.max(40, 32 * sizeMultiplier);
+  // Rows are one pitch apart, counting the bottom margin (mb-2), so ConnectionLines' lines land on them.
+  const itemHeight = rowPitch(sizeMultiplier) - ROW_MARGIN;
   return (
     <div id={`result${resultNum}-items`}>
       {items.map((item, index) => (
@@ -66,7 +68,9 @@ export const ResultItems: React.FC<ResultItemsProps> = ({
             {item.rank}
           </div>
           {imageFieldName && isImageUrlFieldValue(item[imageFieldName]) && (
-            <div className={`${resultNum === 1 ? 'ml-2' : 'mr-2'} flex-shrink-0`} style={{ width: `${imageSize}px`, height: `${imageSize}px` }}>
+            <div
+              className={`srwQueryCompare__image ${resultNum === 1 ? 'ml-2' : 'mr-2'} flex-shrink-0`}
+              style={{ width: `${imageSize}px`, height: `${imageSize}px` }}>
               <img
                 width={imageSize}
                 height={imageSize}

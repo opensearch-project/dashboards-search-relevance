@@ -4,6 +4,15 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import {
+  EuiButton,
+  EuiModal,
+  EuiModalBody,
+  EuiModalFooter,
+  EuiModalHeader,
+  EuiModalHeaderTitle,
+} from '@elastic/eui';
+import { useIsPhone } from '../../../common/mobile_table';
 import { HighlightText } from './highlight_text';
 import { isImageUrlFieldValue } from './image_utils';
 
@@ -20,6 +29,7 @@ interface ItemDetailHoverPaneProps {
   imageFieldName: string | null;
   highlightPreTags?: string[];
   highlightPostTags?: string[];
+  allowModal?: boolean;
 }
 
 const EXCLUDED_FIELDS = [
@@ -41,12 +51,18 @@ export const ItemDetailHoverPane: React.FC<ItemDetailHoverPaneProps> = ({
   imageFieldName,
   highlightPreTags,
   highlightPostTags,
+  allowModal = true,
 }) => {
   const [tooltipPosition, setTooltipPosition] = useState<Position>({ top: 0, left: 0 });
+  // A 500px pane placed beside the pointer runs off a phone screen, so phones get a full-screen
+  // modal instead.
+  const isPhone = useIsPhone();
+  const useModal = isPhone && allowModal;
+  const useInlinePanel = isPhone && !allowModal;
 
   // Calculate tooltip position based on mouse position and viewport
   useEffect(() => {
-    if (!mousePosition) return;
+    if (!mousePosition || useModal || useInlinePanel) return;
 
     // Get viewport dimensions
     const viewportWidth = window.innerWidth;
@@ -79,30 +95,12 @@ export const ItemDetailHoverPane: React.FC<ItemDetailHoverPaneProps> = ({
 
     // Update tooltip position
     setTooltipPosition({ left, top });
-  }, [mousePosition]);
+  }, [mousePosition, useModal, useInlinePanel]);
 
   if (!item) return null;
 
-  return (
-    <div
-      className="fixed bg-white shadow-lg rounded-lg p-6 z-20 border comparison-tooltip"
-      style={{
-        left: `${tooltipPosition.left}px`,
-        top: `${tooltipPosition.top}px`,
-        width: '500px',
-        maxHeight: '600px',
-        overflow: 'auto',
-      }}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-    >
-      <div className="flex justify-between items-start mb-2">
-        <h3 className="text-lg font-semibold">Item Details</h3>
-        <button onClick={onMouseLeave} className="text-gray-500 hover:text-gray-700">
-          ✕
-        </button>
-      </div>
-
+  const details = (
+    <>
       {imageFieldName && isImageUrlFieldValue(item[imageFieldName]) ? (
         <>
           <div className="flex items-center mb-2">
@@ -144,6 +142,55 @@ export const ItemDetailHoverPane: React.FC<ItemDetailHoverPaneProps> = ({
             </div>
           );
         })}
+    </>
+  );
+
+  if (useModal) {
+    return (
+      <EuiModal onClose={onMouseLeave} data-test-subj="itemDetailsModalMobile">
+        <EuiModalHeader>
+          <EuiModalHeaderTitle>Item Details</EuiModalHeaderTitle>
+        </EuiModalHeader>
+        <EuiModalBody>{details}</EuiModalBody>
+        <EuiModalFooter>
+          <EuiButton fill onClick={onMouseLeave}>
+            Close
+          </EuiButton>
+        </EuiModalFooter>
+      </EuiModal>
+    );
+  }
+
+  return (
+    <div
+      className={
+        useInlinePanel
+          ? 'bg-white shadow-lg rounded-lg p-4 z-20 border comparison-tooltip mt-4'
+          : 'fixed bg-white shadow-lg rounded-lg p-6 z-20 border comparison-tooltip'
+      }
+      style={
+        useInlinePanel
+          ? { width: '100%', maxHeight: '50vh', overflow: 'auto' }
+          : {
+              left: `${tooltipPosition.left}px`,
+              top: `${tooltipPosition.top}px`,
+              width: '500px',
+              maxHeight: '600px',
+              overflow: 'auto',
+            }
+      }
+      data-test-subj={useInlinePanel ? 'itemDetailsPanelEmbedded' : undefined}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
+      <div className="flex justify-between items-start mb-2">
+        <h3 className="text-lg font-semibold">Item Details</h3>
+        <button onClick={onMouseLeave} className="text-gray-500 hover:text-gray-700">
+          ✕
+        </button>
+      </div>
+
+      {details}
     </div>
   );
 };

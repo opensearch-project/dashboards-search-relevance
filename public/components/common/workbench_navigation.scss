@@ -4,6 +4,8 @@
  */
 
 .searchRelevanceTopNav {
+  // The offset parent for the tabs, so workbench_navigation.tsx can center the selected one.
+  position: relative;
   overflow-x: auto;
   flex-shrink: 0;
 

@@ -7,7 +7,6 @@ import {
   EuiButtonEmpty,
   EuiCallOut,
   EuiPanel,
-  EuiResizableContainer,
   EuiDescriptionList,
   EuiDescriptionListTitle,
   EuiDescriptionListDescription,
@@ -39,6 +38,13 @@ import {
   ScheduledJob,
 } from '../../../types/index';
 import { ScheduleDetails } from '../../common/ScheduleDetails';
+import { hiddenOnMobile, noHeaderMobileOptions } from '../../common/mobile_table';
+import {
+  ResultsWithDetails,
+  buildMobileMetricsColumn,
+  formatMetricValue,
+  queryMobileOptions,
+} from '../metrics/query_results_mobile';
 import { MetricsSummaryPanel } from '../metrics/metrics_summary';
 import { DocumentScoresTable } from '../metrics/document_score_table';
 import {
@@ -93,6 +99,7 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
   const [tableColumns, setTableColumns] = useState<any[]>([]);
 
   const [selectedQuery, setSelectedQuery] = useState<string | null>(null);
+
   const [selectedQueryScores, setSelectedQueryScores] = useState<
     Array<{ docId: string; rating: string }>
   >([]);
@@ -363,12 +370,14 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
               {queryText}
             </EuiButtonEmpty>
           ),
+          mobileOptions: queryMobileOptions(handleQueryClick),
         },
         {
           field: 'status',
           name: 'Status',
           dataType: 'string',
           sortable: true,
+          mobileOptions: noHeaderMobileOptions,
           render: (_status: QueryEvaluationStatus, row: QueryEvaluationRow) =>
             getStatusIndicator(row.status, row.statusMessage),
         },
@@ -404,20 +413,12 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
           ),
           dataType: 'number',
           sortable: true,
-          render: (value: any, row: QueryEvaluationRow) => {
-            if (row.status !== 'success') {
-              return '—';
-            }
-            if (typeof value === 'number') {
-              return new Intl.NumberFormat(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              }).format(value);
-            }
-            return '—';
-          },
+          // On phones these are replaced by the single metrics grid added below.
+          mobileOptions: hiddenOnMobile,
+          render: formatMetricValue,
         });
       });
+      columns.push(buildMobileMetricsColumn(metricNames));
 
       setTableColumns(columns);
       setLoading(false);
@@ -474,51 +475,34 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
     </EuiPanel>
   );
 
-  const resultsPane = (
-    <EuiPanel hasBorder paddingSize="l">
-      <EuiResizableContainer>
-        {(EuiResizablePanel, EuiResizableButton) => (
-          <>
-            <EuiResizablePanel initialSize={50} minSize="15%">
-              {error ? (
-                <EuiCallOut title="Error" color="danger">
-                  <p>{error}</p>
-                </EuiCallOut>
-              ) : (
-                <AnyTableListView
-                  key={`table-${queryEvaluations.length}`}
-                  entityName="Query"
-                  entityNamePlural="Queries"
-                  tableColumns={tableColumns}
-                  findItems={findQueries as any}
-                  loading={loading}
-                  initialPageSize={10}
-                  search={{
-                    box: {
-                      incremental: true,
-                      placeholder: 'Query...',
-                      schema: true,
-                    },
-                  }}
-                />
-              )}
-            </EuiResizablePanel>
-
-            <EuiResizableButton />
-
-            <EuiResizablePanel initialSize={50} minSize="30%">
-              {selectedQuery && selectedQueryScores && (
-                <DocumentScoresTable
-                  queryText={selectedQuery}
-                  documentScores={selectedQueryScores}
-                />
-              )}
-            </EuiResizablePanel>
-          </>
-        )}
-      </EuiResizableContainer>
-    </EuiPanel>
+  const queryResultsTable = error ? (
+    <EuiCallOut title="Error" color="danger">
+      <p>{error}</p>
+    </EuiCallOut>
+  ) : (
+    <AnyTableListView
+      key={`table-${queryEvaluations.length}`}
+      entityName="Query"
+      entityNamePlural="Queries"
+      tableColumns={tableColumns}
+      findItems={findQueries as any}
+      loading={loading}
+      initialPageSize={10}
+      search={{
+        box: {
+          incremental: true,
+          placeholder: 'Query...',
+          schema: true,
+        },
+      }}
+    />
   );
+
+  const documentScores = selectedQuery && selectedQueryScores && (
+    <DocumentScoresTable queryText={selectedQuery} documentScores={selectedQueryScores} />
+  );
+
+  const closeDocumentScores = () => setSelectedQuery(null);
 
   return (
     <>
@@ -542,7 +526,11 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
           .map((query) => query.took)}
       />
       <EuiSpacer size="m" />
-      {resultsPane}
+      <ResultsWithDetails
+        table={queryResultsTable}
+        details={documentScores}
+        onCloseDetails={closeDocumentScores}
+      />
     </>
   );
 };

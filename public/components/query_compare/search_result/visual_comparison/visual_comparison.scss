@@ -639,22 +639,48 @@ svg line {
   text-align: center;
 }
 
-/* Responsive adjustments */
-@media (max-width: 640px) {
+/* Phones */
+@include ouiBreakpoint('xs', 's') {
+  // Overlapping tiles leave the middle one too narrow for "Common" on a phone, so lay the three
+  // counts out side by side instead.
   .venn-container {
-    height: 10rem;
+    display: flex;
+    gap: $ouiSizeXS;
+    height: auto;
+    margin: $ouiSizeM 0;
   }
 
-  .venn-left, .venn-right, .venn-middle {
-    width: 10rem;
-    height: 5rem;
-  }
-
-  .venn-left {
-    transform: translateX(-60%);
-  }
-
+  .venn-left,
+  .venn-middle,
   .venn-right {
-    transform: translateX(-40%);
+    position: static;
+    transform: none;
+    flex: 1 1 0;
+    width: auto;
+    height: 4.5rem;
+    border-radius: $ouiBorderRadius;
+  }
+
+  .srwQueryCompareResults {
+    padding: 0;
+
+    .euiPageContent {
+      padding: $ouiSizeM;
+    }
+
+    // Give the result columns more of the row and the connection lines less.
+    .srwQueryCompare__results {
+      width: 44%;
+    }
+
+    .srwQueryCompare__lines {
+      width: 12%;
+    }
+
+    // Each result column is about 140px wide: leave it to the text. Tapping a row still shows the
+    // image in the item details.
+    .srwQueryCompare__image {
+      display: none;
+    }
   }
 }

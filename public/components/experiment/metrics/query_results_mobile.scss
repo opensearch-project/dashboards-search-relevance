@@ -1,0 +1,60 @@
+/*
+ * Copyright OpenSearch Contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+// Phone-width layout for the per-query results table; see query_results_mobile.tsx.
+
+.srwQueryResultsMobile__query {
+  text-align: left;
+  word-break: break-word;
+  font-weight: $ouiFontWeightSemiBold;
+}
+
+.srwQueryResultsMobile__metrics {
+  display: grid;
+  // As many columns as fit names like "Precision@8" without truncating: two on a narrow phone,
+  // three on a wider one.
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: $ouiSizeXS $ouiSizeS;
+  width: 100%;
+  margin: 0;
+}
+
+.srwQueryResultsMobile__metric {
+  min-width: 0;
+
+  dt {
+    font-size: $ouiFontSizeXS;
+    color: $ouiTextSubduedColor;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// On phones a query's details open in a modal: its document scores in the evaluation view, and
+// its visual comparison in the pairwise view. Both bring their own bordered panel, which inside
+// the modal just draws a box within a box (and runs into the close button), so drop it.
+.srwQueryDetailsModal {
+  .euiModalBody__overflow > .euiPanel,
+  .srwQueryCompareResults .euiPageContent {
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+// The results table sits inside a bordered results panel. On a phone its 24px padding costs the
+// cards a lot of width; the shared phone layout (common/mobile_layout.scss) handles the rest of
+// the nesting and the pagination bar.
+@include ouiBreakpoint('xs', 's') {
+  .srwQueryResultsPane {
+    padding: $ouiSizeS;
+  }
+}
