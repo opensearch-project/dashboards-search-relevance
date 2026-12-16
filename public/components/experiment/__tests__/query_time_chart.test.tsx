@@ -46,6 +46,30 @@ describe('buildQueryTimePoints', () => {
     ]);
     expect(points.map((point) => point.queryText)).toEqual(['a', 'x', 'y']);
   });
+
+  it('keeps a mid-run ZSR in run order when it only has a variant timestamp', () => {
+    const points = buildQueryTimePoints([
+      {
+        queryText: 'warm',
+        took: 40,
+        status: 'success',
+        timestamp: '2026-12-02T10:00:01.000Z',
+      },
+      {
+        queryText: 'empty',
+        took: 3,
+        status: 'zero_results',
+        timestamp: '2026-12-02T10:00:02.000Z',
+      },
+      {
+        queryText: 'later',
+        took: 2,
+        status: 'success',
+        timestamp: '2026-12-02T10:00:03.000Z',
+      },
+    ]);
+    expect(points.map((point) => point.queryText)).toEqual(['warm', 'empty', 'later']);
+  });
 });
 
 describe('computeQueryTimeStats', () => {

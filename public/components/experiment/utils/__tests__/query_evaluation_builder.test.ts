@@ -9,6 +9,7 @@ import {
   getQueryExecutionOrder,
   getQueryTextsFromQuerySet,
   mapQueryStatusesFromVariants,
+  mapTimestampsFromVariants,
   mapTookFromVariants,
 } from '../query_evaluation_builder';
 
@@ -110,7 +111,37 @@ describe('query_evaluation_builder', () => {
     expect(rows[0].took).toBe(11);
   });
 
-  it('prefers evaluation took over variant took for successful rows', () => {
+  it('maps variant timestamps in execution order', () => {
+    const timestamps = mapTimestampsFromVariants(
+      ['first', 'zsr', 'third'],
+      [
+        { timestamp: '2026-01-01T00:00:02Z' },
+        { timestamp: '2026-01-01T00:00:00Z' },
+        { timestamp: '2026-01-01T00:00:01Z' },
+      ]
+    );
+
+    expect(timestamps.get('first')).toBe('2026-01-01T00:00:00Z');
+    expect(timestamps.get('zsr')).toBe('2026-01-01T00:00:01Z');
+    expect(timestamps.get('third')).toBe('2026-01-01T00:00:02Z');
+  });
+
+  it('attaches variant timestamp to zero-results rows that have no evaluation doc', () => {
+    const rows = buildQueryEvaluationRows({
+      queryTexts: ['zsr-query'],
+      evaluationByQueryText: new Map(),
+      experimentResults: [{ queryText: 'zsr-query' }],
+      variantStatusByQueryText: new Map([['zsr-query', 'zero_results']]),
+      tookByQueryText: new Map([['zsr-query', 11]]),
+      timestampByQueryText: new Map([['zsr-query', '2026-01-01T00:00:01Z']]),
+    });
+
+    expect(rows[0].status).toBe('zero_results');
+    expect(rows[0].took).toBe(11);
+    expect(rows[0].timestamp).toBe('2026-01-01T00:00:01Z');
+  });
+
+  it('prefers evaluation took and timestamp over variant values for successful rows', () => {
     const rows = buildQueryEvaluationRows({
       queryTexts: ['success-query'],
       evaluationByQueryText: new Map([
@@ -121,15 +152,18 @@ describe('query_evaluation_builder', () => {
             metrics: { ndcg: 0.5 },
             documentIds: ['doc-1'],
             took: 14,
+            timestamp: '2026-01-01T00:00:05Z',
           },
         ],
       ]),
       experimentResults: [],
       variantStatusByQueryText: new Map(),
       tookByQueryText: new Map([['success-query', 99]]),
+      timestampByQueryText: new Map([['success-query', '2026-01-01T00:00:01Z']]),
     });
 
     expect(rows[0].took).toBe(14);
+    expect(rows[0].timestamp).toBe('2026-01-01T00:00:05Z');
   });
 
   it('counts outcomes for notifications', () => {
