@@ -29,6 +29,7 @@ interface ItemDetailHoverPaneProps {
   imageFieldName: string | null;
   highlightPreTags?: string[];
   highlightPostTags?: string[];
+  allowModal?: boolean;
 }
 
 const EXCLUDED_FIELDS = [
@@ -50,15 +51,18 @@ export const ItemDetailHoverPane: React.FC<ItemDetailHoverPaneProps> = ({
   imageFieldName,
   highlightPreTags,
   highlightPostTags,
+  allowModal = true,
 }) => {
   const [tooltipPosition, setTooltipPosition] = useState<Position>({ top: 0, left: 0 });
   // A 500px pane placed beside the pointer runs off a phone screen, so phones get a full-screen
   // modal instead.
   const isPhone = useIsPhone();
+  const useModal = isPhone && allowModal;
+  const useInlinePanel = isPhone && !allowModal;
 
   // Calculate tooltip position based on mouse position and viewport
   useEffect(() => {
-    if (!mousePosition) return;
+    if (!mousePosition || useModal || useInlinePanel) return;
 
     // Get viewport dimensions
     const viewportWidth = window.innerWidth;
@@ -91,7 +95,7 @@ export const ItemDetailHoverPane: React.FC<ItemDetailHoverPaneProps> = ({
 
     // Update tooltip position
     setTooltipPosition({ left, top });
-  }, [mousePosition]);
+  }, [mousePosition, useModal, useInlinePanel]);
 
   if (!item) return null;
 
@@ -141,7 +145,7 @@ export const ItemDetailHoverPane: React.FC<ItemDetailHoverPaneProps> = ({
     </>
   );
 
-  if (isPhone) {
+  if (useModal) {
     return (
       <EuiModal onClose={onMouseLeave} data-test-subj="itemDetailsModalMobile">
         <EuiModalHeader>
@@ -159,14 +163,23 @@ export const ItemDetailHoverPane: React.FC<ItemDetailHoverPaneProps> = ({
 
   return (
     <div
-      className="fixed bg-white shadow-lg rounded-lg p-6 z-20 border comparison-tooltip"
-      style={{
-        left: `${tooltipPosition.left}px`,
-        top: `${tooltipPosition.top}px`,
-        width: '500px',
-        maxHeight: '600px',
-        overflow: 'auto',
-      }}
+      className={
+        useInlinePanel
+          ? 'bg-white shadow-lg rounded-lg p-4 z-20 border comparison-tooltip mt-4'
+          : 'fixed bg-white shadow-lg rounded-lg p-6 z-20 border comparison-tooltip'
+      }
+      style={
+        useInlinePanel
+          ? { width: '100%', maxHeight: '50vh', overflow: 'auto' }
+          : {
+              left: `${tooltipPosition.left}px`,
+              top: `${tooltipPosition.top}px`,
+              width: '500px',
+              maxHeight: '600px',
+              overflow: 'auto',
+            }
+      }
+      data-test-subj={useInlinePanel ? 'itemDetailsPanelEmbedded' : undefined}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >

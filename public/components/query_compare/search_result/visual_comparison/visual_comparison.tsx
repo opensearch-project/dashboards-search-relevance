@@ -37,6 +37,7 @@ interface OpenSearchComparisonProps {
   highlightPreTags2?: string[];
   highlightPostTags2?: string[];
   isSearching?: boolean;
+  allowItemDetailsModal?: boolean;
 }
 
 export const convertFromSearchResult = (searchResult) => {
@@ -263,6 +264,7 @@ export const VisualComparison = ({
   highlightPreTags2,
   highlightPostTags2,
   isSearching = false,
+  allowItemDetailsModal = true,
 }: OpenSearchComparisonProps) => {
   // Add state for selected style
   const [selectedStyle, setSelectedStyle] = useState('default');
@@ -586,6 +588,7 @@ export const VisualComparison = ({
               imageFieldName={imageFieldName}
               highlightPreTags={isSetup1Configured ? highlightPreTags1 : highlightPreTags2}
               highlightPostTags={isSetup1Configured ? highlightPostTags1 : highlightPostTags2}
+              allowModal={allowItemDetailsModal}
             />
           </EuiPageContent>
         </EuiPageBody>
@@ -721,6 +724,7 @@ export const VisualComparison = ({
             imageFieldName={imageFieldName}
             highlightPreTags={selectedItem?.resultNum === 1 ? highlightPreTags1 : highlightPreTags2}
             highlightPostTags={selectedItem?.resultNum === 1 ? highlightPostTags1 : highlightPostTags2}
+            allowModal={allowItemDetailsModal}
           />
         </EuiPageContent>
       </EuiPageBody>

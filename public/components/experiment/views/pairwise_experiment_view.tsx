@@ -390,6 +390,7 @@ export const PairwiseExperimentView: React.FC<PairwiseExperimentViewProps> = ({
       queryText={queryEvaluations[selectedQuery].queryText}
       resultText1={`${searchConfigurations[0].name} result`}
       resultText2={`${searchConfigurations[1].name} result`}
+      allowItemDetailsModal={false}
     />
   );
 

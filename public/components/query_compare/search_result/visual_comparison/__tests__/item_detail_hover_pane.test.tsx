@@ -172,4 +172,20 @@ describe('ItemDetailHoverPane', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onMouseLeave).toHaveBeenCalled();
   });
+
+  it('uses an inline panel on a phone when allowModal is false', () => {
+    window.innerWidth = 390;
+    const onMouseLeave = jest.fn();
+    render(
+      <ItemDetailHoverPane {...defaultProps} onMouseLeave={onMouseLeave} allowModal={false} />
+    );
+
+    expect(screen.queryByTestId('itemDetailsModalMobile')).toBeNull();
+    const panel = screen.getByTestId('itemDetailsPanelEmbedded');
+    expect(panel).toHaveTextContent('Item Details');
+    expect(panel).toHaveTextContent('test-id');
+
+    fireEvent.click(screen.getByText('✕'));
+    expect(onMouseLeave).toHaveBeenCalled();
+  });
 });
