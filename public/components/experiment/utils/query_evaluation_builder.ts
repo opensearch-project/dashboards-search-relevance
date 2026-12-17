@@ -66,21 +66,6 @@ export const getQueryTextsFromQuerySet = (querySetQueries: unknown): string[] =>
   return [];
 };
 
-export const getQueryExecutionOrder = (experimentResults: ExperimentResultEntry[]): string[] => {
-  const order: string[] = [];
-  const seen = new Set<string>();
-
-  for (const result of experimentResults) {
-    const queryText = result?.queryText;
-    if (queryText && !seen.has(queryText)) {
-      seen.add(queryText);
-      order.push(queryText);
-    }
-  }
-
-  return order;
-};
-
 const classifyVariant = (variant: ExperimentVariantSource): QueryEvaluationStatus | null => {
   const results = variant.results ?? {};
   const details = typeof results.details === 'string' ? results.details : '';
@@ -100,80 +85,83 @@ const classifyVariant = (variant: ExperimentVariantSource): QueryEvaluationStatu
   return null;
 };
 
-const variantsInExecutionOrder = (
-  queryExecutionOrder: string[],
-  variants: ExperimentVariantSource[]
-): ExperimentVariantSource[] | null => {
-  if (queryExecutionOrder.length === 0 || variants.length !== queryExecutionOrder.length) {
-    return null;
-  }
-  return [...variants].sort((a, b) =>
-    String(a.timestamp ?? '').localeCompare(String(b.timestamp ?? ''))
-  );
-};
-
-export const mapQueryStatusesFromVariants = (
-  queryExecutionOrder: string[],
-  variants: ExperimentVariantSource[]
-): Map<string, QueryEvaluationStatus> => {
-  const statusByQuery = new Map<string, QueryEvaluationStatus>();
-  const sortedVariants = variantsInExecutionOrder(queryExecutionOrder, variants);
-  if (!sortedVariants) {
-    return statusByQuery;
-  }
-
-  queryExecutionOrder.forEach((queryText, index) => {
-    const variantStatus = classifyVariant(sortedVariants[index]);
-    if (variantStatus && variantStatus !== 'success') {
-      statusByQuery.set(queryText, variantStatus);
-    }
-  });
-
-  return statusByQuery;
-};
+/** What the experiment variants say about each query, keyed by query text. */
+export interface VariantFieldsByQuery {
+  /** Only statuses other than success: a successful query's status comes from its evaluation. */
+  status: Map<string, QueryEvaluationStatus>;
+  took: Map<string, number>;
+  timestamp: Map<string, string>;
+}
 
 /**
- * Map per-query took from experiment variants (including zero-hit rows that store took
- * on the variant results map next to "details": "no search hits found").
+ * Match experiment variants to queries by ID. Variants don't record their query text, but a
+ * variant's results.evaluationResultId is the evaluationId of its query's entry in the
+ * experiment's results.
+ *
+ * Experiments from before search-relevance#398 wrote no evaluation result for a query with zero
+ * search results: its entry has no evaluationId, and its variant points at an evaluation result
+ * that was never written. Those are paired by elimination. When every leftover variant has the
+ * same status, the leftover queries all get it; their took and timestamp are only attached when
+ * a single query is left, since otherwise there's no telling which query each belongs to.
  */
-export const mapTookFromVariants = (
-  queryExecutionOrder: string[],
+export const matchVariantsToQueries = (
+  experimentResults: ExperimentResultEntry[],
   variants: ExperimentVariantSource[]
-): Map<string, number> => {
-  const tookByQuery = new Map<string, number>();
-  const sortedVariants = variantsInExecutionOrder(queryExecutionOrder, variants);
-  if (!sortedVariants) {
-    return tookByQuery;
-  }
-
-  queryExecutionOrder.forEach((queryText, index) => {
-    const took = parseTook(sortedVariants[index]?.results?.took);
+): VariantFieldsByQuery => {
+  const fields: VariantFieldsByQuery = { status: new Map(), took: new Map(), timestamp: new Map() };
+  const setFields = (queryText: string, variant: ExperimentVariantSource) => {
+    const status = classifyVariant(variant);
+    if (status && status !== 'success') {
+      fields.status.set(queryText, status);
+    }
+    const took = parseTook(variant.results?.took);
     if (took !== undefined) {
-      tookByQuery.set(queryText, took);
+      fields.took.set(queryText, took);
     }
-  });
+    if (typeof variant.timestamp === 'string' && variant.timestamp.length > 0) {
+      fields.timestamp.set(queryText, variant.timestamp);
+    }
+  };
 
-  return tookByQuery;
-};
-
-export const mapTimestampsFromVariants = (
-  queryExecutionOrder: string[],
-  variants: ExperimentVariantSource[]
-): Map<string, string> => {
-  const timestampByQuery = new Map<string, string>();
-  const sortedVariants = variantsInExecutionOrder(queryExecutionOrder, variants);
-  if (!sortedVariants) {
-    return timestampByQuery;
+  const queryByEvaluationId = new Map<string, string>();
+  for (const result of experimentResults) {
+    if (result?.queryText && result.evaluationId) {
+      queryByEvaluationId.set(result.evaluationId, result.queryText);
+    }
   }
 
-  queryExecutionOrder.forEach((queryText, index) => {
-    const timestamp = sortedVariants[index]?.timestamp;
-    if (typeof timestamp === 'string' && timestamp.length > 0) {
-      timestampByQuery.set(queryText, timestamp);
+  const leftoverVariants: ExperimentVariantSource[] = [];
+  for (const variant of variants) {
+    const evaluationId = variant.results?.evaluationResultId;
+    const queryText = evaluationId ? queryByEvaluationId.get(evaluationId) : undefined;
+    if (queryText) {
+      setFields(queryText, variant);
+    } else {
+      leftoverVariants.push(variant);
     }
-  });
+  }
 
-  return timestampByQuery;
+  const matchedQueries = new Set(queryByEvaluationId.values());
+  const leftoverQueries = [
+    ...new Set(
+      experimentResults
+        .map((result) => result?.queryText)
+        .filter((queryText): queryText is string => Boolean(queryText))
+        .filter((queryText) => !matchedQueries.has(queryText))
+    ),
+  ];
+  if (leftoverQueries.length === 0 || leftoverQueries.length !== leftoverVariants.length) {
+    return fields;
+  }
+
+  const leftoverStatuses = new Set(leftoverVariants.map(classifyVariant));
+  const [sharedStatus] = leftoverStatuses;
+  if (leftoverQueries.length === 1) {
+    setFields(leftoverQueries[0], leftoverVariants[0]);
+  } else if (leftoverStatuses.size === 1 && sharedStatus && sharedStatus !== 'success') {
+    leftoverQueries.forEach((queryText) => fields.status.set(queryText, sharedStatus));
+  }
+  return fields;
 };
 
 const getStatusMessage = (status: QueryEvaluationStatus, errorMessage?: string): string | undefined => {
@@ -221,12 +209,16 @@ export const buildQueryEvaluationRows = ({
     const variantTimestamp = timestampByQueryText?.get(queryText);
     const evaluation = evaluationByQueryText.get(queryText);
     if (evaluation) {
+      // Since search-relevance#398 a query with zero search results gets an evaluation result
+      // too, with every metric 0 and totalHits 0.
+      const zeroResults = evaluation.totalHits === 0;
       return {
         ...evaluation,
         // Prefer evaluation-result fields; fall back to variant when absent.
         took: evaluation.took ?? variantTook,
         timestamp: evaluation.timestamp ?? variantTimestamp,
-        status: 'success' as const,
+        status: zeroResults ? ('zero_results' as const) : ('success' as const),
+        ...(zeroResults && { statusMessage: getStatusMessage('zero_results') }),
       };
     }
 
