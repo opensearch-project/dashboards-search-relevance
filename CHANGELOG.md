@@ -12,6 +12,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Enhancements
 * Move Workbench section navigation above the page content to provide more space for experiments and results. ([#977](https://github.com/opensearch-project/dashboards-search-relevance/pull/977))
 * Navigate to the new experiment's view page on creation instead of the listing page, with a live-polling progress panel shown while it processes ([#985](https://github.com/opensearch-project/dashboards-search-relevance/pull/985))
+* Add Metrics Distribution and Query Time charts to the evaluation experiment view, showing how each metric's per-query scores are spread (starting with NDCG, with each query as a dot you can hover) and how long each query took in the order they ran, rendered with Vega-Lite; list NDCG first in the Metrics Summary ([#1011](https://github.com/opensearch-project/dashboards-search-relevance/pull/1011))
 * Show per-query document scores on the evaluation experiment view in a modal, and give the queries table the full page width ([#1007](https://github.com/opensearch-project/dashboards-search-relevance/pull/1007))
 
 ### Bug Fixes

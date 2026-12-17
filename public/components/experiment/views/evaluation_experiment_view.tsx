@@ -14,7 +14,7 @@ import {
   EuiSpacer,
   EuiToolTip,
 } from '@elastic/eui';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RouteComponentProps, withRouter } from 'react-router-dom';
 import {
   TableListView,
@@ -39,6 +39,8 @@ import {
 } from '../../../types/index';
 import { ScheduleDetails } from '../../common/ScheduleDetails';
 import { MetricsSummaryPanel } from '../metrics/metrics_summary';
+import { MetricsDistributionChart } from '../metrics/metrics_distribution_chart';
+import { QueryTimeChart } from '../metrics/query_time_chart';
 import { DocumentScoresModal } from '../metrics/document_score_table';
 import {
   NDCG_TOOL_TIP,
@@ -56,6 +58,7 @@ import {
   getQueryExecutionOrder,
   getQueryTextsFromQuerySet,
   mapQueryStatusesFromVariants,
+  mapTimestampsFromVariants,
   mapTookFromVariants,
   parseVariantSources,
   QueryEvaluationRow,
@@ -90,6 +93,11 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
   const [queryEvaluations, setQueryEvaluations] = useState<QueryEvaluationRow[]>([]);
 
   const [tableColumns, setTableColumns] = useState<any[]>([]);
+
+  const successfulQueries = useMemo(
+    () => queryEvaluations.filter((query) => query.status === 'success'),
+    [queryEvaluations]
+  );
 
   const [selectedQuery, setSelectedQuery] = useState<string | null>(null);
   const [selectedQueryScores, setSelectedQueryScores] = useState<
@@ -231,6 +239,10 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
               variantSources
             );
             const tookByQueryText = mapTookFromVariants(queryExecutionOrder, variantSources);
+            const timestampByQueryText = mapTimestampsFromVariants(
+              queryExecutionOrder,
+              variantSources
+            );
 
             const queryRows = buildQueryEvaluationRows({
               queryTexts,
@@ -238,6 +250,7 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
               experimentResults,
               variantStatusByQueryText,
               tookByQueryText,
+              timestampByQueryText,
             });
             setQueryEvaluations(queryRows);
 
@@ -526,13 +539,13 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
         </>
       )}
       <MetricsSummaryPanel
-        metrics={queryEvaluations
-          .filter((query) => query.status === 'success')
-          .map((query) => query.metrics)}
-        tookValues={queryEvaluations
-          .filter((query) => query.status === 'success')
-          .map((query) => query.took)}
+        metrics={successfulQueries.map((query) => query.metrics)}
+        tookValues={successfulQueries.map((query) => query.took)}
       />
+      <EuiSpacer size="m" />
+      <MetricsDistributionChart queries={successfulQueries} />
+      <EuiSpacer size="m" />
+      <QueryTimeChart queries={queryEvaluations} />
       <EuiSpacer size="m" />
       {resultsPane}
     </>

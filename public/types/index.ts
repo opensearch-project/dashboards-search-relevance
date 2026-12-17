@@ -210,6 +210,8 @@ export interface QueryEvaluation {
   documentIds: string[];
   /** OpenSearch cluster search time in ms (SearchResponse.getTook()). Absent on legacy/failed rows. */
   took?: number;
+  /** When the evaluation result was written, which orders queries by when they ran. */
+  timestamp?: string;
 }
 
 export interface QuerySnapshot {
@@ -297,6 +299,7 @@ export const toQueryEvaluation = (source: any): ParseResult<QueryEvaluation> => 
         queryText: source.searchText,
         metrics: parseMetrics(source.metrics),
         documentIds: source.documentIds,
+        ...(typeof source.timestamp === 'string' ? { timestamp: source.timestamp } : {}),
       },
       parseTook(source.took)
     ),

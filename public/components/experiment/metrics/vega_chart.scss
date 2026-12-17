@@ -1,0 +1,11 @@
+/*
+ * Copyright OpenSearch Contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+// Vega draws each chart as an inline <svg>, which sits on the text baseline and leaves room below
+// it for descenders. That pushes the content a few pixels past the chart's container, which then
+// shows a scroll bar. As a block the svg is exactly the container's height.
+.srwVegaChart .vgaVis__view svg {
+  display: block;
+}

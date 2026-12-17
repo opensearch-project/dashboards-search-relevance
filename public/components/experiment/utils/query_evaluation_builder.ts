@@ -100,19 +100,27 @@ const classifyVariant = (variant: ExperimentVariantSource): QueryEvaluationStatu
   return null;
 };
 
+const variantsInExecutionOrder = (
+  queryExecutionOrder: string[],
+  variants: ExperimentVariantSource[]
+): ExperimentVariantSource[] | null => {
+  if (queryExecutionOrder.length === 0 || variants.length !== queryExecutionOrder.length) {
+    return null;
+  }
+  return [...variants].sort((a, b) =>
+    String(a.timestamp ?? '').localeCompare(String(b.timestamp ?? ''))
+  );
+};
+
 export const mapQueryStatusesFromVariants = (
   queryExecutionOrder: string[],
   variants: ExperimentVariantSource[]
 ): Map<string, QueryEvaluationStatus> => {
   const statusByQuery = new Map<string, QueryEvaluationStatus>();
-
-  if (queryExecutionOrder.length === 0 || variants.length !== queryExecutionOrder.length) {
+  const sortedVariants = variantsInExecutionOrder(queryExecutionOrder, variants);
+  if (!sortedVariants) {
     return statusByQuery;
   }
-
-  const sortedVariants = [...variants].sort((a, b) =>
-    String(a.timestamp ?? '').localeCompare(String(b.timestamp ?? ''))
-  );
 
   queryExecutionOrder.forEach((queryText, index) => {
     const variantStatus = classifyVariant(sortedVariants[index]);
@@ -133,14 +141,10 @@ export const mapTookFromVariants = (
   variants: ExperimentVariantSource[]
 ): Map<string, number> => {
   const tookByQuery = new Map<string, number>();
-
-  if (queryExecutionOrder.length === 0 || variants.length !== queryExecutionOrder.length) {
+  const sortedVariants = variantsInExecutionOrder(queryExecutionOrder, variants);
+  if (!sortedVariants) {
     return tookByQuery;
   }
-
-  const sortedVariants = [...variants].sort((a, b) =>
-    String(a.timestamp ?? '').localeCompare(String(b.timestamp ?? ''))
-  );
 
   queryExecutionOrder.forEach((queryText, index) => {
     const took = parseTook(sortedVariants[index]?.results?.took);
@@ -150,6 +154,26 @@ export const mapTookFromVariants = (
   });
 
   return tookByQuery;
+};
+
+export const mapTimestampsFromVariants = (
+  queryExecutionOrder: string[],
+  variants: ExperimentVariantSource[]
+): Map<string, string> => {
+  const timestampByQuery = new Map<string, string>();
+  const sortedVariants = variantsInExecutionOrder(queryExecutionOrder, variants);
+  if (!sortedVariants) {
+    return timestampByQuery;
+  }
+
+  queryExecutionOrder.forEach((queryText, index) => {
+    const timestamp = sortedVariants[index]?.timestamp;
+    if (typeof timestamp === 'string' && timestamp.length > 0) {
+      timestampByQuery.set(queryText, timestamp);
+    }
+  });
+
+  return timestampByQuery;
 };
 
 const getStatusMessage = (status: QueryEvaluationStatus, errorMessage?: string): string | undefined => {
@@ -171,12 +195,14 @@ export const buildQueryEvaluationRows = ({
   experimentResults,
   variantStatusByQueryText,
   tookByQueryText,
+  timestampByQueryText,
 }: {
   queryTexts: string[];
   evaluationByQueryText: Map<string, QueryEvaluation>;
   experimentResults: ExperimentResultEntry[];
   variantStatusByQueryText: Map<string, QueryEvaluationStatus>;
   tookByQueryText?: Map<string, number>;
+  timestampByQueryText?: Map<string, string>;
 }): QueryEvaluationRow[] => {
   const experimentResultsByQuery = new Map<string, ExperimentResultEntry[]>();
 
@@ -192,12 +218,14 @@ export const buildQueryEvaluationRows = ({
 
   return queryTexts.map((queryText) => {
     const variantTook = tookByQueryText?.get(queryText);
+    const variantTimestamp = timestampByQueryText?.get(queryText);
     const evaluation = evaluationByQueryText.get(queryText);
     if (evaluation) {
       return {
         ...evaluation,
-        // Prefer evaluation-result took; fall back to variant took when absent.
+        // Prefer evaluation-result fields; fall back to variant when absent.
         took: evaluation.took ?? variantTook,
+        timestamp: evaluation.timestamp ?? variantTimestamp,
         status: 'success' as const,
       };
     }
@@ -205,11 +233,17 @@ export const buildQueryEvaluationRows = ({
     const variantStatus = variantStatusByQueryText.get(queryText);
     const experimentEntries = experimentResultsByQuery.get(queryText) ?? [];
     const hasEvaluationId = experimentEntries.some((entry) => Boolean(entry.evaluationId));
-    const withTook = <T extends object>(row: T): T & { took?: number } =>
-      variantTook === undefined ? row : { ...row, took: variantTook };
+    const withVariantFields = <T extends object>(
+      row: T
+    ): T & { took?: number; timestamp?: string } => {
+      const withTook = variantTook === undefined ? row : { ...row, took: variantTook };
+      return variantTimestamp === undefined
+        ? withTook
+        : { ...withTook, timestamp: variantTimestamp };
+    };
 
     if (hasEvaluationId) {
-      return withTook({
+      return withVariantFields({
         queryText,
         metrics: {},
         documentIds: [],
@@ -218,7 +252,7 @@ export const buildQueryEvaluationRows = ({
     }
 
     if (variantStatus) {
-      return withTook({
+      return withVariantFields({
         queryText,
         metrics: {},
         documentIds: [],
@@ -228,7 +262,7 @@ export const buildQueryEvaluationRows = ({
     }
 
     if (experimentEntries.length > 0) {
-      return withTook({
+      return withVariantFields({
         queryText,
         metrics: {},
         documentIds: [],
@@ -237,7 +271,7 @@ export const buildQueryEvaluationRows = ({
       });
     }
 
-    return withTook({
+    return withVariantFields({
       queryText,
       metrics: {},
       documentIds: [],
