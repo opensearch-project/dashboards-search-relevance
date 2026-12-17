@@ -41,7 +41,6 @@ import { ScheduleDetails } from '../../common/ScheduleDetails';
 import { MetricsSummaryPanel } from '../metrics/metrics_summary';
 import { MetricsDistributionChart } from '../metrics/metrics_distribution_chart';
 import { QueryTimeChart } from '../metrics/query_time_chart';
-import { DocumentScoresTable } from '../metrics/document_score_table';
 import { DocumentScoresModal } from '../metrics/document_score_table';
 import {
   NDCG_TOOL_TIP,
