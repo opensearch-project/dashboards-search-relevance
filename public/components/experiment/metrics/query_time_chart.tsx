@@ -92,8 +92,8 @@ const pointTooltip = ({ run, queryText, took, status }: QueryTimePoint) => ({
 /**
  * The chart's Vega-Lite spec, styled like the Metrics Distribution chart: a lightly filled area
  * under a solid line, with each query as a white-edged dot. The compact (phone-width) layout has
- * shorter axis titles and line labels, smaller dots, and the key below the plot. The compact (phone-width) layout has shorter axis titles and line
- * labels, and smaller points, so a few hundred queries don't merge into one blob.
+ * shorter axis titles and line labels, and a thinner line and smaller dots, so a few hundred
+ * queries don't merge into one blob, and the key below the plot.
  */
 export const buildQueryTimeSpec = (
   points: QueryTimePoint[],
