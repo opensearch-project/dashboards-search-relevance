@@ -7,7 +7,6 @@ import {
   EuiButtonEmpty,
   EuiCallOut,
   EuiPanel,
-  EuiResizableContainer,
   EuiDescriptionList,
   EuiDescriptionListTitle,
   EuiDescriptionListDescription,
@@ -40,7 +39,7 @@ import {
 } from '../../../types/index';
 import { ScheduleDetails } from '../../common/ScheduleDetails';
 import { MetricsSummaryPanel } from '../metrics/metrics_summary';
-import { DocumentScoresTable } from '../metrics/document_score_table';
+import { DocumentScoresModal } from '../metrics/document_score_table';
 import {
   NDCG_TOOL_TIP,
   PRECISION_TOOL_TIP,
@@ -474,49 +473,42 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
     </EuiPanel>
   );
 
+  const closeDocumentScores = () => {
+    setSelectedQuery(null);
+    setSelectedQueryScores([]);
+  };
+
   const resultsPane = (
     <EuiPanel hasBorder paddingSize="l">
-      <EuiResizableContainer>
-        {(EuiResizablePanel, EuiResizableButton) => (
-          <>
-            <EuiResizablePanel initialSize={50} minSize="15%">
-              {error ? (
-                <EuiCallOut title="Error" color="danger">
-                  <p>{error}</p>
-                </EuiCallOut>
-              ) : (
-                <AnyTableListView
-                  key={`table-${queryEvaluations.length}`}
-                  entityName="Query"
-                  entityNamePlural="Queries"
-                  tableColumns={tableColumns}
-                  findItems={findQueries as any}
-                  loading={loading}
-                  initialPageSize={10}
-                  search={{
-                    box: {
-                      incremental: true,
-                      placeholder: 'Query...',
-                      schema: true,
-                    },
-                  }}
-                />
-              )}
-            </EuiResizablePanel>
-
-            <EuiResizableButton />
-
-            <EuiResizablePanel initialSize={50} minSize="30%">
-              {selectedQuery && selectedQueryScores && (
-                <DocumentScoresTable
-                  queryText={selectedQuery}
-                  documentScores={selectedQueryScores}
-                />
-              )}
-            </EuiResizablePanel>
-          </>
-        )}
-      </EuiResizableContainer>
+      {error ? (
+        <EuiCallOut title="Error" color="danger">
+          <p>{error}</p>
+        </EuiCallOut>
+      ) : (
+        <AnyTableListView
+          key={`table-${queryEvaluations.length}`}
+          entityName="Query"
+          entityNamePlural="Queries"
+          tableColumns={tableColumns}
+          findItems={findQueries as any}
+          loading={loading}
+          initialPageSize={10}
+          search={{
+            box: {
+              incremental: true,
+              placeholder: 'Query...',
+              schema: true,
+            },
+          }}
+        />
+      )}
+      {selectedQuery && (
+        <DocumentScoresModal
+          queryText={selectedQuery}
+          documentScores={selectedQueryScores}
+          onClose={closeDocumentScores}
+        />
+      )}
     </EuiPanel>
   );
 

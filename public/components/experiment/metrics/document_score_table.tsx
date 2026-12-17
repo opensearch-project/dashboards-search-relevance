@@ -4,21 +4,23 @@
  */
 
 import {
-  EuiFlexGroup,
-  EuiTitle,
-  EuiPanel,
-  EuiFlexItem,
   EuiBasicTable,
   EuiButton,
-  EuiSpacer,
+  EuiButtonEmpty,
+  EuiModal,
+  EuiModalBody,
+  EuiModalFooter,
+  EuiModalHeader,
+  EuiModalHeaderTitle,
 } from '@elastic/eui';
 import React from 'react';
 import { escapeCsvCell } from '../../common_utils/utils';
 
-export const DocumentScoresTable: React.FC<{
+export const DocumentScoresModal: React.FC<{
   queryText: string;
   documentScores: Array<{ docId: string; rating: string }>;
-}> = ({ queryText, documentScores }) => {
+  onClose: () => void;
+}> = ({ queryText, documentScores, onClose }) => {
   const downloadCsv = () => {
     // Create CSV content
     const headers = ['Document ID', 'Rating'];
@@ -41,35 +43,37 @@ export const DocumentScoresTable: React.FC<{
   };
 
   return (
-    <EuiPanel>
-      <EuiFlexGroup justifyContent="spaceBetween" alignItems="center">
-        <EuiFlexItem grow={false}>
-          <EuiTitle size="s">
-            <h3>Document Scores for "{queryText}"</h3>
-          </EuiTitle>
-        </EuiFlexItem>
-        <EuiFlexItem grow={false}>
-          <EuiButton size="s" onClick={downloadCsv} iconType="download">
-            Download CSV
-          </EuiButton>
-        </EuiFlexItem>
-      </EuiFlexGroup>
-      <EuiSpacer size="s" />
-      <EuiBasicTable
-        items={documentScores}
-        columns={[
-          {
-            field: 'docId',
-            name: 'Document ID',
-            sortable: true,
-          },
-          {
-            field: 'rating',
-            name: 'Rating',
-            sortable: true,
-          },
-        ]}
-      />
-    </EuiPanel>
+    <EuiModal onClose={onClose} maxWidth={700}>
+      <EuiModalHeader>
+        <EuiModalHeaderTitle>
+          <h2>Document Scores for "{queryText}"</h2>
+        </EuiModalHeaderTitle>
+      </EuiModalHeader>
+      <EuiModalBody>
+        <EuiBasicTable
+          items={documentScores}
+          columns={[
+            {
+              field: 'docId',
+              name: 'Document ID',
+              sortable: true,
+            },
+            {
+              field: 'rating',
+              name: 'Rating',
+              sortable: true,
+            },
+          ]}
+        />
+      </EuiModalBody>
+      <EuiModalFooter>
+        <EuiButtonEmpty onClick={downloadCsv} iconType="download">
+          Download CSV
+        </EuiButtonEmpty>
+        <EuiButton onClick={onClose} fill>
+          Close
+        </EuiButton>
+      </EuiModalFooter>
+    </EuiModal>
   );
 };
