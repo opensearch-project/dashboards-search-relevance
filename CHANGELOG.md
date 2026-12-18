@@ -22,7 +22,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Infrastructure
 * Disable Codecov `changes` status check so indirect coverage diffs do not fail PRs
 - Add SPDX license header checker and missing headers ([#941](https://github.com/opensearch-project/dashboards-search-relevance/pull/941))
-* Run the FTR E2E Cypress specs in Electron instead of the runner's Chromium, which crashes Cypress 13 on Chrome 158+ when switching specs ("* is not a valid URL", cypress-io/cypress#35195)
+* Run the FTR E2E Cypress specs in Electron instead of the runner's Chromium, which crashes Cypress 13 on Chrome 158+ when switching specs ("* is not a valid URL", cypress-io/cypress#35195) ([#1016](https://github.com/opensearch-project/dashboards-search-relevance/pull/1016))
 
 ### Documentation
 
