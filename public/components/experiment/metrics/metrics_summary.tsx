@@ -57,6 +57,15 @@ export const getBaseMetricName = (fullMetricName: string): string => {
   return parts[0].toLowerCase();
 };
 
+/** The headline metric: listed first in the summary, and the one the charts start with. */
+export const LEADING_METRIC = 'ndcg';
+
+/** Metric names with the leading metric (NDCG) first, the rest in their original order. */
+export const leadingMetricFirst = (metricNames: string[]): string[] => [
+  ...metricNames.filter((name) => getBaseMetricName(name) === LEADING_METRIC),
+  ...metricNames.filter((name) => getBaseMetricName(name) !== LEADING_METRIC),
+];
+
 export const getMetricTooltip = (fullMetricName: string): string => {
   const baseMetricName = getBaseMetricName(fullMetricName);
   return metricDescriptions[baseMetricName] || `No description available for ${baseMetricName}`;
@@ -74,7 +83,7 @@ export const MetricsSummaryPanel: React.FC<MetricsSummaryPanelProps> = ({
   };
 
   // Get metric keys from the first element if available
-  const metricKeys = metrics.length > 0 ? Object.keys(metrics[0]) : [];
+  const metricKeys = metrics.length > 0 ? leadingMetricFirst(Object.keys(metrics[0])) : [];
   const hasTook = tookValues?.some((value) => value !== undefined && value !== null) ?? false;
   const avgTook = hasTook ? averageTook(tookValues) : undefined;
 

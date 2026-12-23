@@ -14,7 +14,7 @@ import { ConfigProvider } from './contexts/date_format_context';
 
 export const renderApp = (
   coreStart: CoreStart,
-  { navigation, dataSource, share, onAskAI }: AppPluginStartDependencies,
+  { navigation, dataSource, share, expressions, onAskAI }: AppPluginStartDependencies,
   { element, setHeaderActionMenu }: AppMountParameters,
   dataSourceManagement: DataSourceManagementPluginSetup
 ) => {
@@ -35,7 +35,7 @@ export const renderApp = (
 
   const root = createRoot(element);
   root.render(
-    <OpenSearchDashboardsContextProvider services={{ ...coreStart, share }}>
+    <OpenSearchDashboardsContextProvider services={{ ...coreStart, share, expressions }}>
       <ConfigProvider
         uiSettings={uiSettings}
         dataSourceEnabled={!!dataSource}
