@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CoreStart } from '../../../../../../src/core/public';
 import { ServiceEndpoints, extractUserMessageFromError } from '../../../../common';
 
@@ -20,6 +20,11 @@ export const useQuerySetList = (http: CoreStart['http'], dataSourceId?: string |
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // The listing hides the table while there is an error, so a new data source must clear it
+  useEffect(() => {
+    setError(null);
+  }, [dataSourceId]);
 
   const queryParams = dataSourceId ? { query: { dataSourceId } } : {};
 

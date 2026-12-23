@@ -20,6 +20,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 * Surface the detailed error message on the Hybrid Optimizer experiment view, and show an informative empty state instead of a blank results table when an experiment completes with no evaluation results ([#550](https://github.com/opensearch-project/dashboards-search-relevance/issues/550))
 * Guard visual comparison image rendering against non-string field values to prevent a crash when an image field contains numbers, arrays, booleans, or objects ([#945](https://github.com/opensearch-project/dashboards-search-relevance/issues/945))
 * Keep the Query Analysis connection lines on their result rows; rows were 4px shorter than the line spacing, so each line drifted further off its row ([#1010](https://github.com/opensearch-project/dashboards-search-relevance/pull/1010))
+* Load the experiment, query set, search configuration and judgment lists again when the data source changes after a failed load, and make the Refresh button of the experiment list work after an error ([#922](https://github.com/opensearch-project/dashboards-search-relevance/issues/922))
 
 ### Infrastructure
 * Disable Codecov `changes` status check so indirect coverage diffs do not fail PRs

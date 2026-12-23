@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { CoreStart } from '../../../../../../src/core/public';
 import { extractUserMessageFromError, ServiceEndpoints } from '../../../../common';
 
@@ -19,6 +19,11 @@ export interface SearchConfigurationItem {
 export const useSearchConfigurationList = (http: CoreStart['http'], dataSourceId?: string | null) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // The listing hides the table while there is an error, so a new data source must clear it
+  useEffect(() => {
+    setError(null);
+  }, [dataSourceId]);
 
   const queryParams = dataSourceId ? { query: { dataSourceId } } : {};
 
