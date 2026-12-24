@@ -13,6 +13,7 @@ import {
 } from '../../../../../../src/plugins/opensearch_dashboards_react/public';
 import { Routes } from '../../../../common';
 import { useConfig } from '../../../contexts/date_format_context';
+import { cardTitleMobileOptions, noHeaderMobileOptions } from '../../common/mobile_table';
 
 interface QuerySetTableProps {
   refreshKey: number;
@@ -37,6 +38,7 @@ export const QuerySetTable: React.FC<QuerySetTableProps> = ({
     {
       field: 'name',
       name: 'Name',
+      mobileOptions: cardTitleMobileOptions,
       dataType: 'string',
       sortable: true,
       render: (name: string, querySet: { id: string }) => {
@@ -88,6 +90,7 @@ export const QuerySetTable: React.FC<QuerySetTableProps> = ({
     {
       field: 'id',
       name: 'Actions',
+      mobileOptions: noHeaderMobileOptions,
       width: '10%',
       align: 'center',
       render: (id: string, item: any) => (

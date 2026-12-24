@@ -41,6 +41,7 @@ import {
 } from './common/datasource_utils';
 import { DataSourceMenu } from './common/data_source_menu';
 import { WorkbenchNavigation } from './common/workbench_navigation';
+import './common/mobile_layout.scss';
 
 interface SearchRelevanceAppDeps {
   notifications: CoreStart['notifications'];
@@ -121,7 +122,7 @@ const SearchRelevancePage = ({
   }
 
   return (
-    <EuiPage restrictWidth={'100%'}>
+    <EuiPage restrictWidth={'100%'} className="srwApp">
       <DataSourceMenu
         dataSourceEnabled={dataSourceEnabled}
         dataSourceManagement={dataSourceManagement}

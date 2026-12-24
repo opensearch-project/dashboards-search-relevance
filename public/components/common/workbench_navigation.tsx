@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { EuiTab, EuiTabs } from '@elastic/eui';
 import { useHistory, useLocation } from 'react-router-dom';
 import { reactRouterNavigate } from '../../../../../src/plugins/opensearch_dashboards_react/public';
@@ -25,8 +25,20 @@ export const WorkbenchNavigation = () => {
     ? `?${new URLSearchParams({ dataSourceId }).toString()}`
     : '';
 
+  // On a phone the tabs don't all fit and the bar scrolls sideways, which can leave the current
+  // section's tab out of view (Judgments, on a 390px screen). Scroll the bar, and only the bar,
+  // so the selected tab is centered.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const selected = nav?.querySelector<HTMLElement>('.euiTab-isSelected');
+    if (nav && selected && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollLeft = selected.offsetLeft - (nav.clientWidth - selected.offsetWidth) / 2;
+    }
+  }, [pathname]);
+
   return (
-    <nav className="searchRelevanceTopNav" aria-label="Search Relevance sections">
+    <nav ref={navRef} className="searchRelevanceTopNav" aria-label="Search Relevance sections">
       <EuiTabs className="searchRelevanceTopNav__tabs">
         {sections.map(({ name, path, prefix = path }) => (
           <EuiTab
