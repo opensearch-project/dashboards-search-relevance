@@ -211,6 +211,24 @@ describe('useQuerySetList', () => {
     });
   });
 
+  it('clears the error when the data source changes', async () => {
+    mockHttp.get.mockRejectedValue(new Error('No Living connections'));
+
+    const { result, rerender } = renderHook(
+      ({ dataSourceId }) => useQuerySetList(mockHttp, dataSourceId),
+      { initialProps: { dataSourceId: 'broken-ds' } }
+    );
+
+    await act(async () => {
+      await result.current.findQuerySets();
+    });
+    expect(result.current.error).not.toBeNull();
+
+    rerender({ dataSourceId: 'healthy-ds' });
+
+    expect(result.current.error).toBeNull();
+  });
+
   it('omits dataSourceId query param when not provided', async () => {
     mockHttp.get.mockResolvedValue({ hits: { hits: [] } });
 

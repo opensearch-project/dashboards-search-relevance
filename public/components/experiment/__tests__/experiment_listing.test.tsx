@@ -284,6 +284,51 @@ describe('ExperimentListing', () => {
     });
   });
 
+  describe('after a failed load', () => {
+    const renderWithFailedLoad = async () => {
+      mockGetExperiments.mockRejectedValue(new Error('No Living connections'));
+      const view = render(
+        <ExperimentListing http={mockHttp} history={mockHistory} dataSourceId="broken-ds" />
+      );
+      await screen.findByText('Error');
+      expect(screen.queryByText('Table List View')).not.toBeInTheDocument();
+
+      mockGetExperiments.mockResolvedValue({
+        success: true,
+        data: [
+          {
+            id: 'exp-1',
+            name: 'My experiment',
+            type: 'POINTWISE_EVALUATION',
+            status: 'COMPLETED',
+          },
+        ],
+      });
+      return view;
+    };
+
+    it('loads the experiments of a newly selected data source', async () => {
+      const { rerender } = await renderWithFailedLoad();
+
+      rerender(
+        <ExperimentListing http={mockHttp} history={mockHistory} dataSourceId="healthy-ds" />
+      );
+
+      expect(await screen.findByText('My experiment')).toBeInTheDocument();
+      expect(screen.queryByText('Error')).not.toBeInTheDocument();
+      expect(mockGetExperiments).toHaveBeenLastCalledWith('healthy-ds');
+    });
+
+    it('loads the experiments again with the Refresh button', async () => {
+      await renderWithFailedLoad();
+
+      fireEvent.click(screen.getByText('Refresh'));
+
+      expect(await screen.findByText('My experiment')).toBeInTheDocument();
+      expect(screen.queryByText('Error')).not.toBeInTheDocument();
+    });
+  });
+
   it('renders "Delete Schedule" tooltip when an experiment is scheduled', async () => {
     const mockData = [
       { id: "exp-2", type: "POINTWISE_EVALUATION", status: "COMPLETED", isScheduled: true }

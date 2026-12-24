@@ -299,6 +299,24 @@ describe('useSearchConfigurationList', () => {
     );
   });
 
+  it('should clear the error when the data source changes', async () => {
+    mockHttp.get.mockRejectedValue(new Error('No Living connections'));
+
+    const { result, rerender } = renderHook(
+      ({ dataSourceId }) => useSearchConfigurationList(mockHttp as any, dataSourceId),
+      { initialProps: { dataSourceId: 'broken-ds' } }
+    );
+
+    await act(async () => {
+      await result.current.findSearchConfigurations();
+    });
+    expect(result.current.error).not.toBeNull();
+
+    rerender({ dataSourceId: 'healthy-ds' });
+
+    expect(result.current.error).toBeNull();
+  });
+
   it('should omit dataSourceId query param when not provided', async () => {
     mockHttp.get.mockResolvedValue({ hits: { hits: [] } });
 

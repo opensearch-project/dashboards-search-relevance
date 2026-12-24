@@ -35,6 +35,7 @@ export const useJudgmentList = (http: CoreStart['http'], dataSourceId?: string |
     setJudgments([]);
     setTableData([]);
     previousJudgments.current = [];
+    setError(null);
     setRefreshKey((prev) => prev + 1);
   }, [dataSourceId]);
 

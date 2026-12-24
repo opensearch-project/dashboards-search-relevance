@@ -105,10 +105,16 @@ export const ExperimentListing: React.FC<ExperimentListingProps> = ({
     return () => sub?.unsubscribe();
   }, [services.chat]);
 
+  // An error hides the table, and only the table loads data, so clear the error to load again
+  const reloadTable = () => {
+    setError(null);
+    setRefreshKey((prev) => prev + 1);
+  };
+
   // Clear cached table data when data source changes so findExperiments re-fetches
   useEffect(() => {
     setTableData([]);
-    setRefreshKey((prev) => prev + 1);
+    reloadTable();
   }, [dataSourceId]);
 
   // Custom hook for experiment polling
@@ -627,12 +633,7 @@ export const ExperimentListing: React.FC<ExperimentListingProps> = ({
         description={`Manage your existing experiments and create new ones. Click on a card to create an experiment.${hasProcessing ? ` (Auto-refreshing for 10 min${isBackgroundRefreshing ? ' ●' : ''})` : ''
           }`}
         rightSideItems={[
-          <EuiButton
-            onClick={() => setRefreshKey((prev) => prev + 1)}
-            size="s"
-            iconType="refresh"
-            isLoading={isLoading}
-          >
+          <EuiButton onClick={reloadTable} size="s" iconType="refresh" isLoading={isLoading}>
             Refresh
           </EuiButton>,
           <EuiButton
