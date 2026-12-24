@@ -212,6 +212,12 @@ export interface QueryEvaluation {
   took?: number;
   /** When the evaluation result was written, which orders queries by when they ran. */
   timestamp?: string;
+  /**
+   * How many documents matched the query in total, not just the ones returned. 0 means the
+   * query had zero search results. Absent on evaluation results written before
+   * search-relevance#398, and when hit counting was turned off.
+   */
+  totalHits?: number;
 }
 
 export interface QuerySnapshot {
@@ -300,6 +306,9 @@ export const toQueryEvaluation = (source: any): ParseResult<QueryEvaluation> => 
         metrics: parseMetrics(source.metrics),
         documentIds: source.documentIds,
         ...(typeof source.timestamp === 'string' ? { timestamp: source.timestamp } : {}),
+        ...(typeof source.totalHits === 'number' && Number.isFinite(source.totalHits)
+          ? { totalHits: source.totalHits }
+          : {}),
       },
       parseTook(source.took)
     ),

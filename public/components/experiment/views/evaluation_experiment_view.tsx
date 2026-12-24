@@ -61,11 +61,8 @@ import {
 import {
   buildQueryEvaluationRows,
   countQueryOutcomes,
-  getQueryExecutionOrder,
   getQueryTextsFromQuerySet,
-  mapQueryStatusesFromVariants,
-  mapTimestampsFromVariants,
-  mapTookFromVariants,
+  matchVariantsToQueries,
   parseVariantSources,
   QueryEvaluationRow,
   QueryEvaluationStatus,
@@ -240,24 +237,15 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
 
             const experimentResults = Array.isArray(_experiment.results) ? _experiment.results : [];
             const variantSources = parseVariantSources(variantSearchResult?.result?.hits?.hits ?? []);
-            const queryExecutionOrder = getQueryExecutionOrder(experimentResults);
-            const variantStatusByQueryText = mapQueryStatusesFromVariants(
-              queryExecutionOrder,
-              variantSources
-            );
-            const tookByQueryText = mapTookFromVariants(queryExecutionOrder, variantSources);
-            const timestampByQueryText = mapTimestampsFromVariants(
-              queryExecutionOrder,
-              variantSources
-            );
+            const variantFields = matchVariantsToQueries(experimentResults, variantSources);
 
             const queryRows = buildQueryEvaluationRows({
               queryTexts,
               evaluationByQueryText,
               experimentResults,
-              variantStatusByQueryText,
-              tookByQueryText,
-              timestampByQueryText,
+              variantStatusByQueryText: variantFields.status,
+              tookByQueryText: variantFields.took,
+              timestampByQueryText: variantFields.timestamp,
             });
             setQueryEvaluations(queryRows);
 

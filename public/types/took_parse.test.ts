@@ -3,11 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  ExperimentStatus,
-  toQueryEvaluation,
-  toQuerySnapshots,
-} from './index';
+import { ExperimentStatus, toQueryEvaluation, toQuerySnapshots } from './index';
 
 describe('took parsing', () => {
   describe('toQueryEvaluation', () => {
@@ -49,6 +45,24 @@ describe('took parsing', () => {
       if (invalid.success) {
         expect(invalid.data.took).toBeUndefined();
       }
+    });
+    it('reads totalHits when it is a number', () => {
+      const parse = (totalHits: unknown) =>
+        toQueryEvaluation({
+          searchText: 'q',
+          metrics: [{ metric: 'NDCG@10', value: 0 }],
+          documentIds: [],
+          totalHits,
+        });
+
+      const zero = parse(0);
+      expect(zero.success && zero.data.totalHits).toBe(0);
+      const many = parse(250);
+      expect(many.success && many.data.totalHits).toBe(250);
+      const missing = parse(undefined);
+      expect(missing.success && 'totalHits' in missing.data).toBe(false);
+      const bad = parse('0');
+      expect(bad.success && 'totalHits' in bad.data).toBe(false);
     });
   });
 
