@@ -38,6 +38,12 @@ import {
   ScheduledJob,
 } from '../../../types/index';
 import { ScheduleDetails } from '../../common/ScheduleDetails';
+import { hiddenOnMobile, noHeaderMobileOptions } from '../../common/mobile_table';
+import {
+  buildMobileMetricsColumn,
+  formatMetricValue,
+  queryMobileOptions,
+} from '../metrics/query_results_mobile';
 import { MetricsSummaryPanel } from '../metrics/metrics_summary';
 import { MetricsDistributionChart } from '../metrics/metrics_distribution_chart';
 import { QueryTimeChart } from '../metrics/query_time_chart';
@@ -100,6 +106,7 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
   );
 
   const [selectedQuery, setSelectedQuery] = useState<string | null>(null);
+
   const [selectedQueryScores, setSelectedQueryScores] = useState<
     Array<{ docId: string; rating: string }>
   >([]);
@@ -375,12 +382,14 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
               {queryText}
             </EuiButtonEmpty>
           ),
+          mobileOptions: queryMobileOptions(handleQueryClick),
         },
         {
           field: 'status',
           name: 'Status',
           dataType: 'string',
           sortable: true,
+          mobileOptions: noHeaderMobileOptions,
           render: (_status: QueryEvaluationStatus, row: QueryEvaluationRow) =>
             getStatusIndicator(row.status, row.statusMessage),
         },
@@ -416,20 +425,11 @@ export const EvaluationExperimentView: React.FC<EvaluationExperimentViewProps> =
           ),
           dataType: 'number',
           sortable: true,
-          render: (value: any, row: QueryEvaluationRow) => {
-            if (row.status !== 'success') {
-              return '—';
-            }
-            if (typeof value === 'number') {
-              return new Intl.NumberFormat(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              }).format(value);
-            }
-            return '—';
-          },
+          mobileOptions: hiddenOnMobile,
+          render: formatMetricValue,
         });
       });
+      columns.push(buildMobileMetricsColumn(metricNames));
 
       setTableColumns(columns);
       setLoading(false);

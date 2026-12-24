@@ -53,6 +53,7 @@ import { ScheduleModal } from './ScheduleModal';
 import { DeleteScheduleModal } from './DeleteScheduleModal';
 import gradientGenerateIcon from '../../../assets/gradient_generate_icon.svg';
 import './experiment_listing.scss';
+import { cardTitleMobileOptions, noHeaderMobileOptions } from '../../common/mobile_table';
 
 interface ExperimentListingProps extends RouteComponentProps {
   http: CoreStart['http'];
@@ -394,6 +395,7 @@ export const ExperimentListing: React.FC<ExperimentListingProps> = ({
     {
       field: 'name',
       name: 'Name',
+      mobileOptions: cardTitleMobileOptions,
       dataType: 'string',
       sortable: true,
       width: '27%',
@@ -469,6 +471,7 @@ export const ExperimentListing: React.FC<ExperimentListingProps> = ({
     {
       field: 'id',
       name: 'Actions',
+      mobileOptions: noHeaderMobileOptions,
       width: '10%',
       render: (id: string, item: any) => (
         <>

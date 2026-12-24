@@ -131,4 +131,21 @@ describe('ResultItems', () => {
     const imageContainer = container.querySelector('[style*="width: 96px"]');
     expect(imageContainer).toBeInTheDocument();
   });
+
+  it.each([
+    [1, 'ml-2'],
+    [2, 'mr-2'],
+  ])('spaces the image toward the rank for resultNum %i', (resultNum, marginClass) => {
+    const { container } = render(
+      <ResultItems
+        {...defaultProps}
+        resultNum={resultNum}
+        imageFieldName="image"
+        items={[{ _id: '1', rank: 1, title: 'Doc', image: 'https://example.com/image.jpg' }]}
+      />
+    );
+    // Phones hide this wrapper (srwQueryCompare__image) to leave the column to the text.
+    const imageWrapper = container.querySelector('.srwQueryCompare__image');
+    expect(imageWrapper).toHaveClass(marginClass);
+  });
 });

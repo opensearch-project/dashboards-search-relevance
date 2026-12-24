@@ -37,6 +37,7 @@ interface OpenSearchComparisonProps {
   highlightPreTags2?: string[];
   highlightPostTags2?: string[];
   isSearching?: boolean;
+  allowItemDetailsModal?: boolean;
 }
 
 export const convertFromSearchResult = (searchResult) => {
@@ -263,6 +264,7 @@ export const VisualComparison = ({
   highlightPreTags2,
   highlightPostTags2,
   isSearching = false,
+  allowItemDetailsModal = true,
 }: OpenSearchComparisonProps) => {
   // Add state for selected style
   const [selectedStyle, setSelectedStyle] = useState('default');
@@ -586,6 +588,7 @@ export const VisualComparison = ({
               imageFieldName={imageFieldName}
               highlightPreTags={isSetup1Configured ? highlightPreTags1 : highlightPreTags2}
               highlightPostTags={isSetup1Configured ? highlightPostTags1 : highlightPostTags2}
+              allowModal={allowItemDetailsModal}
             />
           </EuiPageContent>
         </EuiPageBody>
@@ -594,7 +597,7 @@ export const VisualComparison = ({
   }
 
   return (
-    <EuiPage>
+    <EuiPage className="srwQueryCompareResults">
       <EuiPageBody>
         <EuiPageContent>
           <h3 className="text-lg font-semibold mb-2">
@@ -627,7 +630,7 @@ export const VisualComparison = ({
 
             <div className="flex">
               {/* Result 1 ranks - with refs to capture positions */}
-              <div className="w-2/5 relative">
+              <div className="srwQueryCompare__results w-2/5 relative">
                 <ResultPanel
                   items={result1}
                   resultNum={1}
@@ -646,7 +649,7 @@ export const VisualComparison = ({
               </div>
 
               {/* Connection lines */}
-              <div className="w-1/5 relative">
+              <div className="srwQueryCompare__lines w-1/5 relative">
                 <ConnectionLines
                   mounted={mounted}
                   result1={result1}
@@ -662,7 +665,7 @@ export const VisualComparison = ({
               </div>
 
               {/* Result 2 ranks */}
-              <div className="w-2/5 relative">
+              <div className="srwQueryCompare__results w-2/5 relative">
                 <ResultPanel
                   items={result2}
                   resultNum={2}
@@ -682,7 +685,7 @@ export const VisualComparison = ({
             </div>
           </div>
 
-          <div className="mt-4 flex gap-4 text-sm justify-center">
+          <div className="mt-4 flex flex-wrap gap-4 text-sm justify-center">
             {!hideLegend.includes('unchanged') && (
               <div className="flex items-center">
                 <div className={`w-4 h-4 ${statusClassName.unchanged} mr-1`} /> Unchanged rank
@@ -721,6 +724,7 @@ export const VisualComparison = ({
             imageFieldName={imageFieldName}
             highlightPreTags={selectedItem?.resultNum === 1 ? highlightPreTags1 : highlightPreTags2}
             highlightPostTags={selectedItem?.resultNum === 1 ? highlightPostTags1 : highlightPostTags2}
+            allowModal={allowItemDetailsModal}
           />
         </EuiPageContent>
       </EuiPageBody>

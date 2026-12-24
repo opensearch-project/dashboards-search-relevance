@@ -13,3 +13,13 @@
   border-left: 0;
   border-right: 0;
 }
+
+// Phones stack the two setups, so Setup 1's padding and right border just push it out of line
+// with Setup 2. Separate them with a rule between them instead.
+@include ouiBreakpoint('xs', 's') {
+  .search-relevance-config:nth-child(1) {
+    padding: 0 0 $ouiSizeL;
+    border-right: none;
+    border-bottom: 1px solid $euiBorderColor;
+  }
+}

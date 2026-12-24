@@ -26,6 +26,7 @@ import { Routes } from '../../../../common';
 import { DeleteModal } from '../../common/DeleteModal';
 import { useConfig } from '../../../contexts/date_format_context';
 import { useSearchConfigurationList } from '../hooks/use_search_configuration_list';
+import { cardTitleMobileOptions, noHeaderMobileOptions } from '../../common/mobile_table';
 
 interface SearchConfigurationListingProps extends RouteComponentProps {
   http: CoreStart['http'];
@@ -57,6 +58,7 @@ export const SearchConfigurationListing: React.FC<SearchConfigurationListingProp
     {
       field: 'search_configuration_name',
       name: 'Name',
+      mobileOptions: cardTitleMobileOptions,
       dataType: 'string',
       sortable: true,
       render: (
@@ -134,6 +136,7 @@ export const SearchConfigurationListing: React.FC<SearchConfigurationListingProp
     {
       field: 'id',
       name: 'Actions',
+      mobileOptions: noHeaderMobileOptions,
       width: '10%',
       render: (id: string, item: any) => (
         <EuiToolTip content="Delete">
